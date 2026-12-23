@@ -319,6 +319,14 @@ Startup failures can offer a **Troubleshoot with your primary agent** notificati
 
 See [Application selections](Documents/app-selections.md) for direct-installer environment variables, compatibility, and runtime details.
 
+### Quickshell apps in Waybar
+
+On x86-64, selecting Waybar downloads the pinned AppImages for [Hyprland Keybindings](https://github.com/Firstp1ck/hyprland-keybindings/releases/tag/v0.4.0), [Quickshell Music](https://github.com/Firstp1ck/quickshell-music/releases/tag/v0.1.0), and [Quickshell Calendar](https://github.com/Firstp1ck/quickshell-calendar/releases/tag/v0.1.0). Setup verifies the release checksums before installing the files under `~/.local/share/hyprland-simple-setup/appimages/`. Rerun setup to retry a failed download.
+
+- **Keybindings.** Right-click the Waybar menu and choose **View Keybinds**. In a Lua-based Hyprland session, the first launch asks before attaching the editor to Hyprland and reloading it. Hyprlang sessions use the existing keybind viewer.
+- **Music.** Click the music label to choose a library and set up or connect to MPD. Middle-click toggles playback and scrolling changes the volume.
+- **Calendar.** Click the calendar clock to add accounts. Choose **Install** inside the app to enable background sync and reminders. Hover over the clock for upcoming events, or right-click to open the calendar selected during setup.
+
 ### Run history, logs, and rollback
 
 Run state lives in:

@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# shellcheck source=tests/shell/roles_testlib.sh
+source "$(dirname -- "${BASH_SOURCE[0]}")/roles_testlib.sh"
+fixture=$(mktemp -d)
+trap 'rm -rf -- "$fixture"' EXIT
+setup_role_fixture "$fixture"
+set_role_defaults
+
+(
+    # shellcheck source=setup.sh
+    source "$repo_root/setup.sh"
+    hss_init_run 'Waybar AppImage fixture'
+    app_dir="$HOME/.local/share/hyprland-simple-setup/appimages"
+    config="$HOME/.config/waybar/config.jsonc"
+
+    curl() {
+        while [[ $1 != --output ]]; do shift; done
+        printf '%s\n' "$2" >> "$fixture/downloads"
+        cp -- "$fixture/asset" "$2"
+    }
+
+    ROLE_BAR=ironbar
+    install_waybar_appimages
+    [[ ! -e $fixture/downloads ]]
+    ROLE_BAR=waybar
+
+    uname() { printf '%s\n' x86_64; }
+    DRY_RUN=true
+    install_waybar_appimages
+    [[ ${#DRY_RUN_OPERATIONS[@]} == 3 && ! -e $app_dir && ! -e $fixture/downloads ]]
+    DRY_RUN=false
+
+    printf '#!/bin/sh\nprintf "%%s\\n" "$@"\n' > "$fixture/asset"
+    digest=$(hss_sha256 "$fixture/asset")
+    for app in calendar music keybindings; do
+        install_waybar_appimage "$app" fixture "$digest"
+        [[ -x $app_dir/$app.AppImage ]]
+        cmp "$fixture/asset" "$app_dir/$app.AppImage"
+    done
+    install_waybar_appimage music fixture "$digest"
+    [[ $(wc -l < "$fixture/downloads") == 3 ]]
+
+    printf 'invalid replacement\n' > "$fixture/asset"
+    if install_waybar_appimage music fixture 0000000000000000000000000000000000000000000000000000000000000000; then
+        printf 'Unverified asset was accepted\n' >&2
+        exit 1
+    fi
+    [[ $(hss_sha256 "$app_dir/music.AppImage") == "$digest" ]]
+
+    update_waybar_role_config "$config"
+    jq -e '
+        .["modules-center"] == ["custom/music"]
+        and (.["modules-right"] | index("custom/calendar") != null and index("clock") == null)
+        and (.["custom/music"].exec | endswith(" music --bar"))
+        and (.["custom/calendar"].exec | endswith(" calendar --waybar"))
+        and (.["custom/calendar"]["on-click-right"] | contains("float_calendar.sh"))
+        and (.["custom/menu"]["menu-actions"].keybinds | endswith(" keybindings"))
+    ' "$config" >/dev/null
+    config_digest=$(hss_sha256 "$config")
+    update_waybar_role_config "$config"
+    [[ $(hss_sha256 "$config") == "$config_digest" ]]
+
+    cat > "$config" <<'JSONC'
+{
+  "modules-center": [/* keep my layout */ "custom/music"],
+  "modules-right": ["custom/calendar"],
+  "custom/music": {"exec": "my-music-status"},
+  "custom/calendar": {"exec": "my-calendar-status"},
+}
+JSONC
+    config_digest=$(hss_sha256 "$config")
+    update_waybar_role_config "$config"
+    [[ $(hss_sha256 "$config") == "$config_digest" ]]
+
+    launcher="$HOME/.config/waybar/scripts/quickshell_app.sh"
+    [[ $("$launcher" music --volume-step -5 | tail -n 2) == $'--volume-step\n-5' ]]
+    [[ $("$launcher" calendar --waybar | tail -n 1) == --waybar ]]
+    hss_on_exit 0 || exit 1
+)
+
+printf 'ok - Waybar installs verified assets, reuses them, and configures stable app commands\n'

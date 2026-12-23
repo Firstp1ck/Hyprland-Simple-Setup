@@ -18,6 +18,7 @@ dotfiles/.config/hypr/sources
 
 dev/COMMIT
 dev/PR/*
+handoffs/
 
 # Completed implementation plans
 /plans/archive/

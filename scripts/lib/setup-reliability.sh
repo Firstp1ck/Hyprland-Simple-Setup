@@ -195,7 +195,7 @@ hss_start_sudo_keepalive() {
 
 hss_path_is_approved() {
     local path=$1 home_root home_config home_dotfiles notification_runtime notification_source
-    local triage_python_source triage_shell_source
+    local triage_python_source triage_shell_source appimages
     home_root=$(readlink -f -- "$HOME") || return 1
     home_config=$(readlink -m -- "$HOME/.config")
     home_dotfiles=$(readlink -m -- "$HOME/dotfiles/.config")
@@ -203,9 +203,11 @@ hss_path_is_approved() {
     notification_source="$home_root/dotfiles/.local/share/dbus-1/services/org.freedesktop.Notifications.service"
     triage_python_source="$home_root/dotfiles/.local/scripts/troubleshoot_with_agent.py"
     triage_shell_source="$home_root/dotfiles/.local/scripts/troubleshoot_with_agent.sh"
+    appimages="$home_root/.local/share/hyprland-simple-setup/appimages"
     case "$path" in
         "$home_config"/*|"$home_dotfiles"/*|"$notification_runtime"|"$notification_source"|"$triage_python_source"|"$triage_shell_source") return 0 ;;
         "$home_root/.bashrc"|"$home_root/.zshrc"|"$home_root/dotfiles/.bashrc"|"$home_root/dotfiles/.zshrc") return 0 ;;
+        "$appimages"/keybindings.AppImage|"$appimages"/music.AppImage|"$appimages"/calendar.AppImage) return 0 ;;
     esac
     case "$path" in
         /etc/pam.d/login|/etc/pam.d/system-local-login|/etc/pacman.conf|/etc/systemd/system/grub-btrfsd.service.d/override.conf|/etc/sddm.conf.d/sddm.conf) return 0 ;;
@@ -231,7 +233,7 @@ hss_resolve_destination() {
     elif [[ -e $dest ]]; then
         resolved=$(readlink -f -- "$dest") || return 1
     else
-        parent=$(readlink -f -- "$(dirname -- "$dest")") || return 1
+        parent=$(readlink -m -- "$(dirname -- "$dest")") || return 1
         resolved="$parent/$(basename -- "$dest")"
     fi
     hss_path_is_approved "$resolved" || {
@@ -313,7 +315,8 @@ hss_fail_atomic() {
 }
 
 write_file_atomic() {
-    local dest=$1 source=$2 reason=${3:-setup-managed update} resolved candidate dir atomic_tmp="" privileged=false
+    local dest=$1 source=$2 reason=${3:-setup-managed update} mode=${4:-}
+    local resolved candidate dir atomic_tmp="" privileged=false
     if is_dry_run; then
         local kind=create
         [[ -e $dest || -L $dest ]] && kind=modify
@@ -338,6 +341,9 @@ write_file_atomic() {
             sudo cp -- "$source" "$atomic_tmp" || { hss_fail_atomic "$atomic_tmp" true; return 1; }
             sudo chmod 0644 "$atomic_tmp" || { hss_fail_atomic "$atomic_tmp" true; return 1; }
         fi
+        if [[ -n $mode ]]; then
+            sudo chmod "$mode" "$atomic_tmp" || { hss_fail_atomic "$atomic_tmp" true; return 1; }
+        fi
         sudo sync -f "$atomic_tmp" || { hss_fail_atomic "$atomic_tmp" true; return 1; }
         sudo mv -f -- "$atomic_tmp" "$resolved" || { hss_fail_atomic "$atomic_tmp" true; return 1; }
     else
@@ -349,6 +355,9 @@ write_file_atomic() {
         else
             cp -- "$source" "$atomic_tmp" || { hss_fail_atomic "$atomic_tmp" false; return 1; }
             chmod 0644 "$atomic_tmp" || { hss_fail_atomic "$atomic_tmp" false; return 1; }
+        fi
+        if [[ -n $mode ]]; then
+            chmod "$mode" "$atomic_tmp" || { hss_fail_atomic "$atomic_tmp" false; return 1; }
         fi
         sync -f "$atomic_tmp" || { hss_fail_atomic "$atomic_tmp" false; return 1; }
         mv -f -- "$atomic_tmp" "$resolved" || { hss_fail_atomic "$atomic_tmp" false; return 1; }
