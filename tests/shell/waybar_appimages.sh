@@ -76,6 +76,32 @@ JSONC
     launcher="$HOME/.config/waybar/scripts/quickshell_app.sh"
     [[ $("$launcher" music --volume-step -5 | tail -n 2) == $'--volume-step\n-5' ]]
     [[ $("$launcher" calendar --waybar | tail -n 1) == --waybar ]]
+
+    cat > "$app_dir/music.AppImage" <<'MUSIC'
+#!/usr/bin/env bash
+if [[ ${1:-} == --appimage-extract-and-run ]]; then shift; fi
+case "${1:-}" in
+    --bar)
+        printf '%s\n' "${MUSIC_BAR_LINE:?}"
+        exit "${MUSIC_BAR_EXIT:?}"
+        ;;
+    *)
+        printf '%s\n' "${QT_QUICK_BACKEND-unset}"
+        ;;
+esac
+MUSIC
+    setup_line='{"text":"Music setup required","tooltip":"Open Quickshell Music to finish setup"}'
+    status_line='{"text":"Playing"}'
+    output=$(MUSIC_BAR_LINE="$setup_line" MUSIC_BAR_EXIT=2 "$launcher" music --bar)
+    [[ $output == "$setup_line" ]]
+    output=$(MUSIC_BAR_LINE="$status_line" MUSIC_BAR_EXIT=0 "$launcher" music --bar)
+    [[ $output == "$status_line" ]]
+    status=0
+    MUSIC_BAR_LINE="$status_line" MUSIC_BAR_EXIT=1 "$launcher" music --bar >/dev/null || status=$?
+    [[ $status == 1 ]]
+    [[ $(env -u QT_QUICK_BACKEND "$launcher" music) == software ]]
+    [[ $(QT_QUICK_BACKEND=rhi "$launcher" music) == rhi ]]
+    [[ $(env -u QT_QUICK_BACKEND "$launcher" music --control toggle) == unset ]]
     hss_on_exit 0 || exit 1
 )
 

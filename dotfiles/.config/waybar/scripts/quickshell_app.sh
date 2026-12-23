@@ -30,6 +30,21 @@ case "$app" in
             fi
         fi
         ;;
+    music)
+        if [[ $# -eq 1 && $1 == --bar ]]; then
+            # Music v0.1.0 emits a valid setup label with status 2, which Waybar hides.
+            status=0
+            "$image" "${runtime_args[@]}" "$@" || status=$?
+            if [[ $status == 2 ]]; then
+                exit 0
+            fi
+            exit "$status"
+        fi
+        if [[ $# -eq 0 || $1 == --setup ]]; then
+            # The AppImage can fail to create a Wayland EGL context, even with acceleration.
+            export QT_QUICK_BACKEND=${QT_QUICK_BACKEND:-software}
+        fi
+        ;;
     calendar)
         if [[ ! -x $image && $# -eq 0 ]]; then
             exec "$HOME/.config/hypr/scripts/float_calendar.sh"
