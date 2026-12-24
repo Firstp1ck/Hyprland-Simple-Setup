@@ -1812,6 +1812,7 @@ update_configs() {
 set_shell_language_config() {
     load_role_selections || return 1
     local lang language shell source_file runtime_file file lang_line language_line lang_pattern language_pattern
+    local lc_all_line lc_all_pattern
     local -a shells=()
     SHELL_LANGUAGE_CHOICE=${SHELL_LANGUAGE_CHOICE//[[:space:]]/}
 
@@ -1845,6 +1846,8 @@ set_shell_language_config() {
                 language_line="set -gx LANGUAGE \"$language\""
                 lang_pattern='^[[:space:]]*set -gx LANG[[:space:]]'
                 language_pattern='^[[:space:]]*set -gx LANGUAGE[[:space:]]'
+                lc_all_line="set -gx LC_ALL \"$lang\""
+                lc_all_pattern='^[[:space:]]*set -gx LC_ALL[[:space:]]'
                 ;;
             bash|zsh)
                 source_file="$HOME/dotfiles/.${shell}rc"
@@ -1856,6 +1859,8 @@ set_shell_language_config() {
                 language_line="export LANGUAGE=\"$language\""
                 lang_pattern='^[[:space:]]*(export[[:space:]]+)?LANG='
                 language_pattern='^[[:space:]]*(export[[:space:]]+)?LANGUAGE='
+                lc_all_line="export LC_ALL=\"$lang\""
+                lc_all_pattern='^[[:space:]]*(export[[:space:]]+)?LC_ALL='
                 ;;
             *)
                 print_error "No language configuration writer for selected shell '$shell'"
@@ -1868,6 +1873,10 @@ set_shell_language_config() {
             if [ -f "$file" ]; then
                 replace_config_line "$file" "$lang_pattern" "$lang_line" "$shell language: LANG" || return 1
                 replace_config_line "$file" "$language_pattern" "$language_line" "$shell language: LANGUAGE" || return 1
+                # LC_ALL overrides LANG, so an existing line must follow the choice.
+                if grep -Eq "$lc_all_pattern" "$file"; then
+                    replace_config_line "$file" "$lc_all_pattern" "$lc_all_line" "$shell language: LC_ALL" || return 1
+                fi
             else
                 write_text_atomic "$file" "$shell language settings" "$lang_line
 $language_line

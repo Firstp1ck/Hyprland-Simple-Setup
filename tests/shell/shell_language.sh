@@ -15,11 +15,16 @@ assert_locale() {
     grep -Fxq "set -gx LANGUAGE \"$language\"" "$file"
     [[ $(grep -c '^set -gx LANG ' "$file") == 1 ]]
     [[ $(grep -c '^set -gx LANGUAGE ' "$file") == 1 ]]
+    grep -Fxq "set -gx LC_ALL \"$lang\"" "$file"
   else
     grep -Fxq "export LANG=\"$lang\"" "$file"
     grep -Fxq "export LANGUAGE=\"$language\"" "$file"
     [[ $(grep -c '^export LANG=' "$file") == 1 ]]
     [[ $(grep -c '^export LANGUAGE=' "$file") == 1 ]]
+    # LC_ALL overrides LANG: update an existing line, but do not add one.
+    if grep -q 'LC_ALL=' "$file"; then
+      [[ $(grep 'LC_ALL=' "$file") == "export LC_ALL=\"$lang\"" ]]
+    fi
     bash -n "$file"
   fi
 }
@@ -30,7 +35,7 @@ for primary in bash fish zsh; do
   set_role_defaults
   export ROLE_SHELL=$primary ROLE_SHELL_PACKAGES='bash fish zsh'
   ln -s "$HOME/dotfiles/.bashrc" "$HOME/.bashrc"
-  printf '# Keep this user setting\nexport CUSTOM_SETTING=yes\nexport LANG=old\n' > "$HOME/.zshrc"
+  printf '# Keep this user setting\nexport CUSTOM_SETTING=yes\nexport LANG=old\nexport LC_ALL=old\n' > "$HOME/.zshrc"
   case $primary in
     bash) choice=1; lang=de_CH.UTF-8; language=de_CH:en_US ;;
     fish) choice=2; lang=de_DE.UTF-8; language=de_DE:en_US ;;
@@ -48,6 +53,8 @@ for primary in bash fish zsh; do
     assert_locale fish "$file" "$lang" "$language"
   done
   [[ -L $HOME/.bashrc && -L $HOME/.config/fish ]]
+  grep -Fxq "export LC_ALL=\"$lang\"" "$HOME/.zshrc"
+  ! grep -q 'LC_ALL=' "$HOME/.bashrc" || exit 1
   grep -Fxq 'export CUSTOM_SETTING=yes' "$HOME/.zshrc"
   grep -Fxq '# Keep this user setting' "$HOME/.zshrc"
   printf 'ok - all selected shells receive locale %s with %s primary\n' "$choice" "$primary"
