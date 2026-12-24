@@ -37,14 +37,11 @@
 
     header .wrap {
       display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.5rem 1rem;
+      justify-content: flex-end;
       padding-block: 0.8rem;
     }
 
-    .platform {
+    .duration {
       color: var(--muted);
       font: 0.81rem/1.5 var(--mono);
     }
@@ -72,13 +69,6 @@
       letter-spacing: -0.05em;
       line-height: 1;
       text-wrap: balance;
-    }
-
-    .intro {
-      max-width: 57ch;
-      margin-block-start: 1rem;
-      color: var(--muted);
-      font-size: 1.075rem;
     }
 
     .command {
@@ -158,13 +148,11 @@
 <body>
   <header>
     <div class="wrap">
-      <span class="platform">Arch Linux / EndeavourOS</span>
       <a href="https://github.com/Firstp1ck/Hyprland-Simple-Setup">View on GitHub</a>
     </div>
   </header>
   <main class="wrap">
     <h1>Hyprland Simple Setup</h1>
-    <p class="intro">Run the installer in a terminal to set up Hyprland and choose your desktop apps.</p>
     <div class="command">
       <code id="install-command">curl -fsSL https://hss.firstpick.dev/install.sh | bash</code>
       <button id="copy-command" type="button" hidden>Copy command</button>
@@ -177,7 +165,7 @@
     <section class="demo" aria-labelledby="demo-title">
       <div class="demo-heading">
         <h2 id="demo-title">Installation and first login</h2>
-        <span class="platform">4:49</span>
+        <span class="duration">4:49</span>
       </div>
       <video controls playsinline preload="none" poster="./demo-poster.png" aria-labelledby="demo-title">
         <source src="./demo.mp4?v=2" type="video/mp4">
