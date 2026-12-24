@@ -2926,10 +2926,24 @@ configure_grub_btrfsd() {
 
     local etc_root
     etc_root=$(setup_etc_root)
-    local service_file="$etc_root/systemd/system/grub-btrfsd.service"
     local override_file="$etc_root/systemd/system/grub-btrfsd.service.d/override.conf"
-    local exec_start
-    exec_start=$(grep '^ExecStart=' "$service_file" 2>/dev/null | sed 's/\.snapshot//g; s/$/ -t/' | head -n1)
+    local unit_dir="${HSS_SYSTEMD_UNIT_DIR:-/usr/lib/systemd/system}"
+    local service_file exec_start=""
+    for service_file in "$etc_root/systemd/system/grub-btrfsd.service" "$unit_dir/grub-btrfsd.service"; do
+        exec_start=$(grep -m1 '^ExecStart=.' "$service_file" 2>/dev/null) && break
+    done
+    # A dry run may come before the package is installed.
+    if [ -z "$exec_start" ] && ! is_dry_run; then
+        print_error "No ExecStart found in the grub-btrfsd service. Is grub-btrfs installed?"
+        track_config_status "grub-btrfsd Configuration" "$CROSS_MARK"
+        record_soft_error "configure_grub_btrfsd" "No ExecStart found in grub-btrfsd.service"
+        return 1
+    fi
+    # grub-btrfsd stops reading options at the snapshot directory, so the flag must
+    # come first. CachyOS Snapper has no Timeshift and needs the packaged command.
+    if ! pacman -Qq cachyos-snapper-support &>/dev/null; then
+        exec_start=$(sed -E 's/^ExecStart=[^ ]+/& --timeshift-auto/' <<< "$exec_start")
+    fi
     if write_text_atomic "$override_file" "configure grub-btrfsd override" "[Service]
 ExecStart=
 $exec_start
