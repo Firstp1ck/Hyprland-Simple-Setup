@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# ShellCheck 0.9, used by CI, takes variables set in setup.sh for this file's own.
+# shellcheck disable=SC2031
 set -euo pipefail
 # shellcheck source=tests/shell/roles_testlib.sh
 source "$(dirname -- "${BASH_SOURCE[0]}")/roles_testlib.sh"
