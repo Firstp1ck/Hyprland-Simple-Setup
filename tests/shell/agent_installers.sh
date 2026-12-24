@@ -108,6 +108,7 @@ set -eu
   printf 'NPM_CONFIG_PREFIX=%s\\n' "\${NPM_CONFIG_PREFIX-}"
   printf 'CODEX_NON_INTERACTIVE=%s\\n' "\${CODEX_NON_INTERACTIVE-}"
   printf 'HOME=%s\\n' "\$HOME"
+  printf 'PWD=%s\\n' "\$(pwd)"
   printf 'CONFIGURE=%s\\n' "\${CONFIGURE-}"
   printf 'KIMI_NO_MODIFY_PATH=%s\\n' "\${KIMI_NO_MODIFY_PATH-}"
   printf 'SUDO_PASSWORD=%s\\n' "\${SUDO_PASSWORD-unset}"
@@ -200,20 +201,22 @@ grep -Fqx 'argv=<--binary>' "$HOME/installer-omp.log"
 grep -Fqx 'CONFIGURE=false' "$HOME/installer-goose.log"
 grep -Fqx 'KIMI_NO_MODIFY_PATH=1' "$HOME/installer-kimi-code.log"
 for log in "$HOME"/installer-*.log; do
+  grep -Fqx "PWD=$HSS_RUN_TMP_DIR" "$log"
+  grep -Fqx "PATH=$HOME/.local/bin:$HOME/.opencode/bin:$bin" "$log"
   grep -Fq 'SUDO_PASSWORD=unset' "$log"
   grep -Fq 'OPENAI_API_KEY=unset' "$log"
   grep -Fq 'ANTHROPIC_API_KEY=unset' "$log"
 done
-grep -Fq '<--wait>' "$HOME/runner.log"
-grep -Fq '<--kill-after=10s> <600s>' "$HOME/runner.log"
-for id in pi codex-cli droid omp; do
-  grep -Fq "<$bin/sh> <$HSS_RUN_TMP_DIR/agent-$id." "$HOME/runner.log"
+for id in $all_agents; do
+  shell=bash
+  [[ " pi codex-cli droid omp " != *" $id "* ]] || shell='sh'
+  runner_log="$HOME/runner.log"
+  # Its HOME is the run directory, so the stubs write their log there.
+  [[ $id != antigravity-cli ]] || runner_log="$HSS_RUN_TMP_DIR/runner.log"
+  bounded="<--kill-after=10s> <600s> <$bin/$shell> <$HSS_RUN_TMP_DIR/agent-$id."
+  grep -Fq "setsid <--wait> <$bin/timeout> $bounded" "$runner_log"
+  grep -Fq "timeout $bounded" "$runner_log"
 done
-for id in opencode claude-code cursor-cli copilot-cli amp kiro-cli kilo goose kimi-code; do
-  grep -Fq "<$bin/bash> <$HSS_RUN_TMP_DIR/agent-$id." "$HOME/runner.log"
-done
-# Its HOME is the run directory, so the stubs write their log there.
-grep -Fq "<$bin/bash> <$HSS_RUN_TMP_DIR/agent-antigravity-cli." "$HSS_RUN_TMP_DIR/runner.log"
 grep -Fq '<url=https://pi.dev/install.sh>' "$HOME/curl-argv.log"
 grep -Fq '<url=https://cursor.com/install>' "$HOME/curl-argv.log"
 grep -Fq "curl <--disable> <--proto> <=https> <--proto-redir> <=https> <--location>" "$HOME/curl-argv.log"
@@ -233,13 +236,29 @@ install_official_agents
 printf 'ok - verified existing executables are reused without download or execution\n'
 
 export ROLE_AGENT=opencode ROLE_AGENT_PACKAGES=opencode
-[[ $(install_official_agents) != *'installed twice'* ]]
+install_official_agents
+[[ -z $(report_duplicate_opencode) ]]
 printf '#!/bin/sh\nexit 0\n' > "$bin/opencode"
 chmod 700 "$bin/opencode"
-[[ $(install_official_agents) == *'installed twice'* ]]
+install_official_agents
+[[ $(report_duplicate_opencode) == *'installed twice'* ]]
+# The desktop app alone also brings the pacman copy.
+export ROLE_AGENT='' ROLE_AGENT_PACKAGES='' ROLE_ADE_PACKAGES=opencode-desktop
+install_official_agents
+report_duplicate_opencode > "$fixture/duplicate.log"
+grep -Fq "terminals use $HOME/.opencode/bin/opencode, OpenCode Desktop uses $bin/opencode" "$fixture/duplicate.log"
+[[ ${SUMMARY_WARNINGS[*]} == *'OpenCode is installed twice'* ]]
+export ROLE_ADE_PACKAGES=
+[[ -z $(report_duplicate_opencode) ]]
+export ROLE_AGENT=opencode ROLE_AGENT_PACKAGES=opencode
 mv "$HOME/.opencode/bin/opencode" "$fixture/opencode-official"
-output=$(install_official_agents)
-[[ $output == *"Reusing existing opencode executable: $bin/opencode"* && $output != *'installed twice'* ]]
+install_official_agents > "$fixture/reuse.log"
+grep -Fq "Reusing existing opencode executable: $bin/opencode" "$fixture/reuse.log"
+[[ -z $(report_duplicate_opencode) ]]
+ln -s "$bin/opencode" "$HOME/.opencode/bin/opencode"
+install_official_agents
+[[ -z $(report_duplicate_opencode) ]]
+rm -f "$HOME/.opencode/bin/opencode"
 [[ $(wc -l < "$HOME/curl.log") -eq curl_lines ]]
 rm -f "$bin/opencode"
 mv "$fixture/opencode-official" "$HOME/.opencode/bin/opencode"
@@ -272,6 +291,20 @@ install_official_agents
 PATH=$saved_path
 rm -rf "$custom_bin"
 printf 'ok - nonstandard executable paths found on PATH are verified and recorded\n'
+
+printf '#!/bin/sh\nexit 0\n' > "$bin/amp"
+chmod 700 "$bin/amp"
+mv "$HOME/.local/bin/amp" "$fixture/amp-official"
+export ROLE_AGENT=amp ROLE_AGENT_PACKAGES=amp
+install_official_agents > "$fixture/amp.log"
+grep -Fq "Another command named amp exists at $bin/amp" "$fixture/amp.log"
+[[ ${AGENT_EXECUTABLES[amp]} == "$HOME/.local/bin/amp" ]]
+[[ $(wc -l < "$HOME/curl.log") -eq $((curl_lines + 1)) ]]
+curl_lines=$((curl_lines + 1))
+install_official_agents > "$fixture/amp.log"
+grep -Fq "Reusing existing amp executable: $HOME/.local/bin/amp" "$fixture/amp.log"
+rm -f "$bin/amp"
+printf 'ok - an unrelated command with the same name does not count as the agent\n'
 
 export ROLE_AGENT=
 export ROLE_AGENT_PACKAGES=

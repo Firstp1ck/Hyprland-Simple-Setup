@@ -134,7 +134,7 @@ agent_system_path() {
 }
 
 agent_controlled_path() {
-    printf '%s:' "$HOME/.local/bin" "$HOME/.opencode/bin" "$HOME/.kilo/bin" "$HOME/.kimi-code/bin"
+    printf '%s:' "$HOME/.local/bin" "$HOME/.opencode/bin"
     agent_system_path
 }
 
@@ -142,6 +142,15 @@ agent_find_command() {
     local executable=$1 controlled_path
     controlled_path=$(agent_controlled_path) || return 1
     PATH=$controlled_path command -v -- "$executable" 2>/dev/null
+}
+
+# AWS Copilot, the Amp and Kilo text editors, a database migration tool and a music
+# player use the same command names, so only the vendor's path proves these agents.
+agent_name_is_shared() {
+    case "$1" in
+        copilot-cli|amp|kilo|goose|omp) return 0 ;;
+        *) return 1 ;;
+    esac
 }
 
 agent_resolve_executable() {
@@ -156,6 +165,7 @@ agent_resolve_executable() {
             return 0
         fi
     done
+    ! agent_name_is_shared "$id" || return 1
     candidate=$(command -v -- "$AGENT_EXECUTABLE" 2>/dev/null || true)
     if [[ $candidate != /* || ! -f $candidate || ! -x $candidate ]]; then
         candidate=$(agent_find_command "$AGENT_EXECUTABLE") || return 1
@@ -317,7 +327,8 @@ agent_run_installer() {
         kimi-code) child_env+=(KIMI_NO_MODIFY_PATH=1) ;;
     esac
 
-    "$env_cmd" -i "${child_env[@]}" \
+    # The Goose script writes and deletes files with fixed names in its working directory.
+    "$env_cmd" -i -C "$HSS_RUN_TMP_DIR" "${child_env[@]}" \
         "$setsid" --wait "$timeout" --kill-after=10s 600s \
         "$interpreter" "$script" "${AGENT_INSTALLER_ARGS[@]}" \
         </dev/null >"$log" 2>&1 || status=$?
@@ -326,20 +337,31 @@ agent_run_installer() {
 }
 
 agent_record_executable() {
-    local id=$1 path=$2 system_opencode
-    # OpenCode Desktop depends on the pacman package, so both copies can exist.
-    if [[ $id == opencode && $path == "$HOME"/* ]] \
-        && system_opencode=$(PATH=$(agent_system_path) command -v -- opencode 2>/dev/null); then
-        print_warning "OpenCode is installed twice: terminals use $path, OpenCode Desktop uses $system_opencode. Delete $path to use the second one everywhere."
-    fi
+    local id=$1 path=$2
     AGENT_EXECUTABLES[$id]=$path
     AGENT_EXECUTABLES_JSON=$(jq -cn \
         --argjson current "$AGENT_EXECUTABLES_JSON" --arg id "$id" --arg path "$path" \
         '$current + {($id): $path}') || return 1
 }
 
+# OpenCode Desktop depends on the pacman package, so it can add a second copy even
+# when OpenCode is not a selected agent.
+report_duplicate_opencode() {
+    local user_copy system_copy message
+    [[ " ${ROLE_AGENT_PACKAGES:-} " == *' opencode '* || " ${ROLE_ADE_PACKAGES:-} " == *' opencode-desktop '* ]] || return 0
+    if declare -F is_dry_run >/dev/null && is_dry_run; then
+        return 0
+    fi
+    user_copy=${AGENT_EXECUTABLES[opencode]:-$(agent_find_command opencode)} || return 0
+    system_copy=$(PATH=$(agent_system_path) command -v -- opencode 2>/dev/null) || return 0
+    [[ ! $user_copy -ef $system_copy ]] || return 0
+    message="OpenCode is installed twice: terminals use $user_copy, OpenCode Desktop uses $system_copy. Delete $user_copy to use the second one everywhere."
+    print_warning "$message"
+    record_warning install_official_agents "$message"
+}
+
 install_official_agents() {
-    local id resolved script log status
+    local id resolved script log status other
     # shellcheck disable=SC2034 # Reset before rebuilding generated runtime JSON.
     AGENT_EXECUTABLES=()
     AGENT_EXECUTABLES_JSON='{}'
@@ -395,6 +417,10 @@ install_official_agents() {
         if [[ $id == pi ]] && ! agent_pi_runtime_valid; then
             agent_soft_failure "Pi requires Node.js 22.19.0 or newer and npm; skipping its official installer"
             continue
+        fi
+        if agent_name_is_shared "$id" \
+            && other=$(command -v -- "$AGENT_EXECUTABLE" 2>/dev/null || agent_find_command "$AGENT_EXECUTABLE"); then
+            print_warning "Another command named $AGENT_EXECUTABLE exists at $other and may be a different program. The official $id is installed separately at ${AGENT_BINARY_PATHS[0]}."
         fi
         make_tmp script "agent-$id.XXXXXX.sh" || return 1
         make_tmp log "agent-$id-log.XXXXXX" || return 1

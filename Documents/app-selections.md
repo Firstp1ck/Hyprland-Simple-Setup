@@ -83,7 +83,7 @@ The optional `ade` role installs agentic development environments: desktop apps 
 
 The pacman package `orca` is the GNOME screen reader, not this Orca. `paseo` is Paseo's command-line tool; `paseo-desktop` opens the app. All five run as native Wayland apps without extra arguments. Open them from the app launcher, or open the primary one with `~/.config/hypr/scripts/role_exec.sh ade`. Setup does not autostart them, sign in, or install the agents they control.
 
-OpenCode Desktop depends on the pacman package `opencode`. If the OpenCode agent is selected too, setup reuses that command instead of running the official installer. If an earlier copy exists in `~/.opencode/bin`, terminals keep using it and setup reports that OpenCode is installed twice.
+OpenCode Desktop depends on the pacman package `opencode`. If the OpenCode agent is selected too, setup reuses that command instead of running the official installer. If an earlier copy exists in `~/.opencode/bin`, terminals keep using it and setup reports that OpenCode is installed twice, also when only the desktop app is selected.
 
 ## Startup errors
 
