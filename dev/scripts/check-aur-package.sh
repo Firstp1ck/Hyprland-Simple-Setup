@@ -30,10 +30,13 @@ missing=0
 # setup.sh continues after a failed source, so its exit status alone can hide a
 # missing file. Check each path it builds from its own directory as well.
 while IFS= read -r path; do
-    if [[ ! -e "$share/$path" ]]; then
-        echo "Missing from package: $path" >&2
-        missing=1
-    fi
+    # A directory counts only with every file it has in the repository.
+    while IFS= read -r file; do
+        if [[ ! -e "$share/$file" && ! -L "$share/$file" ]]; then
+            echo "Missing from package: $file" >&2
+            missing=1
+        fi
+    done < <(cd "$source_dir" && if [[ -d $path ]]; then find "$path" ! -type d; else printf '%s\n' "$path"; fi)
 done < <(
     printf '%s\n' dotfiles packages.json Wallpaper
     # shellcheck disable=SC2016 # Matches the literal variable name.
