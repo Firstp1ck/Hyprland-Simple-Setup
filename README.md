@@ -233,7 +233,7 @@ During installation, scroll output with the mouse wheel, scrollbar, or PgUp/PgDn
 
 Notes:
 - The TUI sets environment variables for a non-interactive run, including `NON_INTERACTIVE`, `PROMPT_DEFAULT_YN`, `SHELL_LANGUAGE_CHOICE_OVERRIDE`, `KEYBOARD_LAYOUT_OVERRIDE`, `WALLPAPER_DIR_OVERRIDE`, `MONITOR_SETUP_ENABLED`, `MONITOR_CONFIG`, and `AUTO_CONTINUE_ON_WARNINGS`.
-- Shell language updates `LANG`, `LANGUAGE`, and an existing `LC_ALL` in the selected Bash, Fish, and Zsh startup files. `FISH_LANGUAGE_CHOICE_OVERRIDE` remains a fallback for older unattended commands; `SHELL_LANGUAGE_CHOICE_OVERRIDE` takes precedence.
+- Shell language updates `LANG`, `LANGUAGE`, and an existing `LC_ALL` in the startup files of the selected shells. An existing `.bashrc` is updated even when Bash is not selected. `FISH_LANGUAGE_CHOICE_OVERRIDE` remains a fallback for older unattended commands; `SHELL_LANGUAGE_CHOICE_OVERRIDE` takes precedence.
 - Keyboard layout uses XKB names, written as `layout` or `layout:variant`: `us`, `gb`, `ch:fr`. The default is the first of these that is set:
   1. your existing `~/dotfiles/.config/hypr/sources/input.lua`, which stays unchanged unless you choose another layout
   2. the running Hyprland session, unless it reports Hyprland's own default `us` and the system is set to something else

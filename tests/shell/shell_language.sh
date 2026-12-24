@@ -90,6 +90,18 @@ assert_locale bash "$HOME/.bashrc" de_CH.UTF-8 de_CH:en_US
 grep -Fq 'Invalid SHELL_LANGUAGE_CHOICE' "$fixture/output"
 printf 'ok - generic override takes precedence and invalid choices use the default\n'
 
+setup_role_fixture "$fixture/only-fish"
+set_role_defaults
+export ROLE_SHELL=fish ROLE_SHELL_PACKAGES=fish SHELL_LANGUAGE_CHOICE_OVERRIDE=2
+"$repo_root/setup.sh" --test-scenario roles > "$fixture/output"
+assert_locale bash "$HOME/dotfiles/.bashrc" de_DE.UTF-8 de_DE:en_US
+[[ ! -e $HOME/.bashrc && ! -e $HOME/.zshrc && ! -e $HOME/dotfiles/.zshrc ]]
+printf 'export CUSTOM_SETTING=yes\nexport LANG=old\n' > "$HOME/.bashrc"
+"$repo_root/setup.sh" --test-scenario roles > "$fixture/output"
+assert_locale bash "$HOME/.bashrc" de_DE.UTF-8 de_DE:en_US
+grep -Fxq 'export CUSTOM_SETTING=yes' "$HOME/.bashrc"
+printf 'ok - an existing .bashrc follows the language when Bash is not selected\n'
+
 setup_role_fixture "$fixture/dry-run"
 set_role_defaults
 export ROLE_SHELL=zsh ROLE_SHELL_PACKAGES='bash fish zsh' SHELL_LANGUAGE_CHOICE_OVERRIDE=3

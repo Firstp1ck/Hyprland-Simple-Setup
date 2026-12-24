@@ -1841,6 +1841,10 @@ set_shell_language_config() {
     esac
 
     read -r -a shells <<< "$ROLE_SHELL_PACKAGES"
+    # Every system has Bash, and the provided .bashrc sets a language of its own.
+    if [[ " $ROLE_SHELL_PACKAGES " != *' bash '* ]]; then
+        shells+=(bash)
+    fi
     for shell in "${shells[@]}"; do
         case "$shell" in
             fish)
@@ -1874,6 +1878,8 @@ set_shell_language_config() {
         for file in "$source_file" "$runtime_file"; do
             # A Stow link, including a linked parent directory, already sees the source update.
             [ "$file" != "$source_file" ] && [ "$file" -ef "$source_file" ] && continue
+            # Do not create files for a shell that was not selected.
+            [[ -e $file || -L $file || " $ROLE_SHELL_PACKAGES " == *" $shell "* ]] || continue
             if [ -f "$file" ]; then
                 replace_config_line "$file" "$lang_pattern" "$lang_line" "$shell language: LANG" || return 1
                 replace_config_line "$file" "$language_pattern" "$language_line" "$shell language: LANGUAGE" || return 1
