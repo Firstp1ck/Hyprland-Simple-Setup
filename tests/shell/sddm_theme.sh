@@ -168,3 +168,32 @@ configure
 [[ ! -e $installed/theme.conf.user ]] || fail "missing wallpaper selected"
 [[ $(<"$installed/Backgrounds/a.jpg") == image ]] || fail "theme's own pictures not downloaded"
 printf 'ok - without the wallpaper the theme keeps its own background\n'
+
+### Starting in graphical mode
+cat > "$fixture/bin/systemctl" <<'STUB'
+#!/usr/bin/env bash
+case "$1" in
+  get-default) echo "$DEFAULT_TARGET" ;;
+  enable) exit "${ENABLE_STATUS:-0}" ;;
+  set-default) echo "$2" >> "$TARGET_LOG" ;;
+esac
+STUB
+chmod +x "$fixture/bin/systemctl"
+export TARGET_LOG="$fixture/target.log"
+expect_target() {
+  local name=$1 expected=$2
+  : > "$TARGET_LOG"
+  (
+    set +eu
+    # shellcheck source=setup.sh
+    source "$repo_root/setup.sh"
+    enable_sddm
+  ) > "$fixture/out" 2>&1 || fail "$name: $(<"$fixture/out")"
+  [[ $(<"$TARGET_LOG") == "$expected" ]] || fail "$name: set '$(<"$TARGET_LOG")'"
+}
+DEFAULT_TARGET=multi-user.target expect_target "text mode" graphical.target
+DEFAULT_TARGET=graphical.target expect_target "graphical mode" ""
+DEFAULT_TARGET=multi-user.target ENABLE_STATUS=1 expect_target "SDDM not enabled" ""
+DEFAULT_TARGET=multi-user.target DRY_RUN=true expect_target "dry run" ""
+grep -Fq 'Start in graphical mode' "$fixture/out" || fail "dry run does not name the change"
+printf 'ok - a system in text mode starts in graphical mode once SDDM is enabled\n'

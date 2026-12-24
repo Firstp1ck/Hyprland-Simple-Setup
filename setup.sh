@@ -1030,7 +1030,7 @@ build_summary_recommendations() {
                 add_recommendation_once "Retry AUR update: ${AUR_HELPER:-paru} -Sua"
                 ;;
             *"enable_sddm"*)
-                add_recommendation_once "Enable SDDM manually: sudo systemctl enable sddm"
+                add_recommendation_once "Enable SDDM manually: sudo systemctl enable sddm && sudo systemctl set-default graphical.target"
                 ;;
             *"EDITOR"*)
                 add_recommendation_once "Set EDITOR manually: systemctl --user set-environment EDITOR=nvim"
@@ -3405,6 +3405,11 @@ enable_sddm() {
     if command -v systemctl >/dev/null 2>&1; then
         if execute_command "sudo systemctl enable sddm" "Enable SDDM"; then
             print_message "SDDM has been enabled."
+            # A minimal Arch install starts in text mode, where SDDM never appears.
+            if [ "$(systemctl get-default 2>/dev/null)" = multi-user.target ] \
+                && ! execute_command "sudo systemctl set-default graphical.target" "Start in graphical mode"; then
+                print_warning "The computer still starts in text mode. You can try manually: sudo systemctl set-default graphical.target"
+            fi
         else
             print_warning "Failed to enable SDDM. You can try manually: sudo systemctl enable sddm"
             record_soft_error "enable_sddm" "Failed to enable SDDM"

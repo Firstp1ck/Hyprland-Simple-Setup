@@ -82,7 +82,7 @@ It sets up the following Components/Apps:
 **Core Components**
 - Graphic Drivers (Open Source)
 - Audio (Pipewire)
-- Login Manager (sddm). The login background is the Hyprland wallpaper; to change it, edit `/usr/share/sddm/themes/eucalyptus-drop/theme.conf.user`. Setup keeps your changes.
+- Login Manager (sddm). Setup enables it and switches a system that starts in text mode to graphical mode. The login background is the Hyprland wallpaper; to change it, edit `/usr/share/sddm/themes/eucalyptus-drop/theme.conf.user`. Setup keeps your changes.
 - User Environment (xdg-user-dirs)
 - Keyring Setup (Gnome-keyring)
 - Filepicker Setup (KDE Filepicker for Dolphin)
