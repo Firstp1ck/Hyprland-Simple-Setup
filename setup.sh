@@ -2953,14 +2953,14 @@ configure_grub_btrfsd() {
     fi
 
     # Create systemd override directory if it doesn't exist
-    if ! execute_command "sudo mkdir -p /etc/systemd/system/grub-btrfsd.service.d" "Create override directory for grub-btrfsd"; then
+    local etc_root
+    etc_root=$(setup_etc_root)
+    local override_file="$etc_root/systemd/system/grub-btrfsd.service.d/override.conf"
+    if ! execute_command "sudo mkdir -p '${override_file%/*}'" "Create override directory for grub-btrfsd"; then
         track_config_status "grub-btrfsd Configuration" "$CROSS_MARK"
         return 1
     fi
 
-    local etc_root
-    etc_root=$(setup_etc_root)
-    local override_file="$etc_root/systemd/system/grub-btrfsd.service.d/override.conf"
     local unit_dir="${HSS_SYSTEMD_UNIT_DIR:-/usr/lib/systemd/system}"
     local service_file exec_start=""
     for service_file in "$etc_root/systemd/system/grub-btrfsd.service" "$unit_dir/grub-btrfsd.service"; do

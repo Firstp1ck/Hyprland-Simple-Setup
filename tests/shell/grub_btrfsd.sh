@@ -10,7 +10,7 @@ setup_role_fixture "$fixture"
 
 export HSS_TEST_ETC_ROOT="$fixture/etc" HSS_SYSTEMD_UNIT_DIR="$fixture/lib"
 override="$HSS_TEST_ETC_ROOT/systemd/system/grub-btrfsd.service.d/override.conf"
-mkdir -p "$HSS_SYSTEMD_UNIT_DIR" "${override%/*}"
+mkdir -p "$HSS_SYSTEMD_UNIT_DIR"
 
 fail() {
   printf 'not ok - %s\n' "$*" >&2
@@ -26,9 +26,6 @@ configure() (
   check_bootloader() { return 0; }
   mount() { echo '/dev/sda2 on / type btrfs (rw)'; }
   pacman() { [[ ${SNAPPER:-0} == 1 && $* == '-Qq cachyos-snapper-support' ]]; }
-  # The step creates the live override directory, which this fixture replaces.
-  sudo() { [[ $1 == mkdir ]] || command sudo "$@"; }
-  export -f sudo
   configure_grub_btrfsd
 )
 
