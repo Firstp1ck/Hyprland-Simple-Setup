@@ -128,6 +128,8 @@ It sets up the following Components/Apps:
 
 > **Info:** Tested on fresh user and arch installs
 
+The page at [hss.firstpick.dev](https://hss.firstpick.dev/) shows the install command, a silent demo video, and the link to this repository.
+
 0. **Install yay (AUR Helper)**
    ```bash
    # Check for dependencies
@@ -141,14 +143,19 @@ It sets up the following Components/Apps:
 
 1. **Option 1: Install via curl (bootstrap)**
    ```bash
-   curl -fsSL https://raw.githubusercontent.com/firstp1ck/Hyprland-Simple-Setup/main/install.sh | bash
+   curl -fsSL https://hss.firstpick.dev/install.sh | bash
    ```
    - Force running `setup.sh` directly (skip TUI):
      ```bash
-     curl -fsSL https://raw.githubusercontent.com/firstp1ck/Hyprland-Simple-Setup/main/install.sh | bash -s -- --no-tui
+     curl -fsSL https://hss.firstpick.dev/install.sh | bash -s -- --no-tui
      ```
 
    - Use `--ref <branch-or-tag>` to choose a revision and `--dir <path>` to choose the clone directory. Pass these bootstrap options after `bash -s --`.
+   - Interactive setup prompts read from `/dev/tty` when you pipe the script to `bash`, unless you set `NON_INTERACTIVE=true`.
+   - If `hss.firstpick.dev` is unavailable, fetch the same script from GitHub. It accepts the same `bash -s --` options:
+     ```bash
+     curl -fsSL https://raw.githubusercontent.com/firstp1ck/Hyprland-Simple-Setup/main/install.sh | bash
+     ```
 
 2. **Option 2: Install via AUR**
    - **Using yay:**
