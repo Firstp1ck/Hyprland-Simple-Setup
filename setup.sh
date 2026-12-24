@@ -80,7 +80,7 @@ get_shell_language_choice() {
         echo "Select the language setting for all selected shells ($ROLE_SHELL_PACKAGES):"
         echo "1) de_CH (Default: LANG=de_CH.UTF-8, LANGUAGE=de_CH:en_US)"
         echo "2) de     (German: LANG=de_DE.UTF-8, LANGUAGE=de_DE:en_US)"
-        echo "3) us     (US English: LANG=en_US.UTF-8, LANGUAGE=en_US:de_CH)"
+        echo "3) us     (US English: LANG=en_US.UTF-8, LANGUAGE=en_US:en)"
         read -rp "Enter selection number (1-3): " SHELL_LANGUAGE_CHOICE
     else
         print_verbose "SHELL_LANGUAGE_CHOICE already set to: '$SHELL_LANGUAGE_CHOICE'"
@@ -1827,7 +1827,9 @@ set_shell_language_config() {
             ;;
         3)
             lang="en_US.UTF-8"
-            language="en_US:de_CH"
+            # Few programs ship an en_US catalog, so gettext tries the next entry.
+            # Another language there would replace the built-in English text.
+            language="en_US:en"
             ;;
         *)
             print_warning "Invalid SHELL_LANGUAGE_CHOICE value: '$SHELL_LANGUAGE_CHOICE'. Using default (de_CH)."

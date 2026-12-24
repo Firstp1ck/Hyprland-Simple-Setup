@@ -39,7 +39,7 @@ for primary in bash fish zsh; do
   case $primary in
     bash) choice=1; lang=de_CH.UTF-8; language=de_CH:en_US ;;
     fish) choice=2; lang=de_DE.UTF-8; language=de_DE:en_US ;;
-    zsh) choice=3; lang=en_US.UTF-8; language=en_US:de_CH ;;
+    zsh) choice=3; lang=en_US.UTF-8; language=en_US:en ;;
   esac
   export SHELL_LANGUAGE_CHOICE_OVERRIDE=$choice
   "$repo_root/setup.sh" --test-scenario roles > "$fixture/output"
@@ -76,7 +76,7 @@ export FISH_LANGUAGE_CHOICE_OVERRIDE=3
 fish_file="$HOME/dotfiles/.config/fish/conf.d/01-env.fish"
 fish_locale_before=$(grep '^set -gx LANG' "$fish_file")
 "$repo_root/setup.sh" --test-scenario roles > "$fixture/output"
-assert_locale bash "$HOME/.bashrc" en_US.UTF-8 en_US:de_CH
+assert_locale bash "$HOME/.bashrc" en_US.UTF-8 en_US:en
 [[ $(grep '^set -gx LANG' "$fish_file") == "$fish_locale_before" ]]
 [[ ! -e $HOME/.zshrc && ! -e $HOME/dotfiles/.zshrc ]]
 printf 'ok - legacy override works and unselected shell locales stay unchanged\n'
