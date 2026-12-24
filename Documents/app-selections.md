@@ -47,7 +47,7 @@ The installer writes `~/.config/hypr/roles.json` with schema version 2:
 - `.agent_executables` maps selected agent IDs to verified absolute executable paths found after the installer stage.
 - command arguments remain JSON arrays and are passed as separate argv fields.
 
-Scripts use `role_exec.sh` to launch the primary application. Terminal applications are wrapped by the selected terminal. The preferred-multiplexer shortcut runs the primary multiplexer once through that terminal, preserving each argument literally rather than nesting another terminal command. If the GUI editor is disabled, explicit editor actions open the TUI editor in that terminal; it is not autostarted.
+Scripts use `role_exec.sh` to launch the primary application. Terminal applications are wrapped by the selected terminal. The preferred-multiplexer shortcut runs the primary multiplexer once through that terminal, preserving each argument literally rather than nesting another terminal command. If the GUI editor is disabled, explicit editor actions open the TUI editor in that terminal; it is not autostarted. App launchers open terminal programs, such as Pacsea, through `xdg-terminal-exec`; setup puts the primary terminal first in `~/.config/xdg-terminals.list`.
 
 The generated `apps.multiplex` and `$multiplex` values are complete terminal actions. Setup migrates the exact former stock shortcuts to execute them directly. Custom bindings are not rewritten: if they prepend a terminal wrapper to either variable, remove that wrapper to avoid nesting terminals.
 

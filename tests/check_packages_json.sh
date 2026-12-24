@@ -33,7 +33,8 @@ if ! jq -e '
     | map(.value[] as $package | {package: $package, source: $source});
   def option_keys($role):
     ["package", "source", "executable", "args", "extra_packages", "terminal"]
-    + if $role == "browser" or $role == "terminal" then ["class"]
+    + if $role == "browser" then ["class"]
+      elif $role == "terminal" then ["class", "desktop_file"]
       elif $role == "shell" then ["shell_path"]
       elif $role == "gui_editor" then ["editor_bin", "desktop_file"]
       elif $role == "tui_editor" then ["editor_bin"]
@@ -49,7 +50,8 @@ if ! jq -e '
     and (.args | valid_args)
     and ((.extra_packages // []) | type == "array" and all(.[]; package_name))
     and ((.terminal // false) | type == "boolean")
-    and if $role == "browser" or $role == "terminal" then (.class | restricted_token)
+    and if $role == "browser" then (.class | restricted_token)
+        elif $role == "terminal" then (.class | restricted_token) and (.desktop_file | restricted_token)
         elif $role == "shell" then (.shell_path | executable_or_path and startswith("/"))
         elif $role == "gui_editor" then (.editor_bin | restricted_token) and (.desktop_file | restricted_token)
         elif $role == "tui_editor" then (.editor_bin | restricted_token)

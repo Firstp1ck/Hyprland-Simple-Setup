@@ -326,6 +326,8 @@ assert_role_consumers() {
       executable=$(jq -er '.roles.terminal.executable' "$roles_file")
       assert_line "    terminal = $command_json," "$app_variables" 'Lua terminal command'
       assert_line "set -gx TERMINAL $executable" "$fish_env" 'Fish terminal value'
+      [[ $(head -n1 "$XDG_CONFIG_HOME/xdg-terminals.list") == "$(jq -er '.roles.terminal.desktop_file' "$roles_file")" ]] \
+        || fail "launcher terminal mismatch for $package"
       ;;
     shell)
       shell_path=$(jq -er '.roles.shell.shell_path' "$roles_file")

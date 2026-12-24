@@ -607,7 +607,12 @@ fn validate_option(role_name: &str, option: &RoleOption) -> Result<()> {
     }
 
     match role_name {
-        "browser" | "terminal" => {
+        "terminal" => {
+            require_token(&option.class, "class", &option.package)?;
+            require_token(&option.desktop_file, "desktop_file", &option.package)?;
+            reject_fields(option, &["shell_path", "editor_bin", "dmenu"])?;
+        }
+        "browser" => {
             require_token(&option.class, "class", &option.package)?;
             reject_fields(
                 option,

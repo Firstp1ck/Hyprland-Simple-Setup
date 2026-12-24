@@ -106,6 +106,7 @@
       "mc",
       "vifm",
       "xdg-user-dirs",
+      "xdg-terminal-exec",
       "git",
       "onefetch",
       "fd",
@@ -324,6 +325,7 @@
     "linux-api-headers": "Userspace kernel headers",
     "linux-firmware": "Device firmware",
     "xdg-user-dirs": "Manage user directories",
+    "xdg-terminal-exec": "Opens terminal apps from launchers",
     "git": "Distributed VCS",
     "onefetch": "Git repo summary",
     "fd": "Fast file search",
@@ -476,6 +478,7 @@
       "python-requests",
       "tk",
       "xorg-xwayland",
+      "xdg-terminal-exec",
       "hyprshot",
       "networkmanager",
       "bluez",
@@ -573,35 +576,40 @@
           "source": "pacman",
           "executable": "kitty",
           "args": [],
-          "class": "kitty"
+          "class": "kitty",
+          "desktop_file": "kitty.desktop"
         },
         {
           "package": "alacritty",
           "source": "pacman",
           "executable": "alacritty",
           "args": [],
-          "class": "Alacritty"
+          "class": "Alacritty",
+          "desktop_file": "Alacritty.desktop"
         },
         {
           "package": "ghostty",
           "source": "pacman",
           "executable": "ghostty",
           "args": [],
-          "class": "com.mitchellh.ghostty"
+          "class": "com.mitchellh.ghostty",
+          "desktop_file": "com.mitchellh.ghostty.desktop"
         },
         {
           "package": "konsole",
           "source": "pacman",
           "executable": "konsole",
           "args": [],
-          "class": "org.kde.konsole"
+          "class": "org.kde.konsole",
+          "desktop_file": "org.kde.konsole.desktop"
         },
         {
           "package": "foot",
           "source": "pacman",
           "executable": "foot",
           "args": [],
-          "class": "foot"
+          "class": "foot",
+          "desktop_file": "foot.desktop"
         }
       ]
     },

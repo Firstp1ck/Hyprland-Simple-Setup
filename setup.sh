@@ -2249,6 +2249,13 @@ configure_roles() {
         fi
     done
 
+    # App launchers start Terminal=true entries through xdg-terminal-exec, which uses
+    # the first terminal in this list. Keep existing entries as fallbacks.
+    local terminals_list="${XDG_CONFIG_HOME:-$HOME/.config}/xdg-terminals.list" terminal_desktop terminals
+    terminal_desktop=$(role_field terminal desktop_file) || return 1
+    terminals=$(printf '%s\n' "$terminal_desktop"; grep -Fvx -- "$terminal_desktop" "$terminals_list" 2>/dev/null)
+    write_text_atomic "$terminals_list" "selected terminal for desktop entries" "$terminals"$'\n' || return 1
+
     local waybar_files=(
         "$HOME/dotfiles/.config/waybar/config.jsonc"
         "$HOME/.config/waybar/config.jsonc"
