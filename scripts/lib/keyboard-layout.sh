@@ -249,9 +249,10 @@ get_keyboard_layout_choice() {
 # Nothing may follow a final return statement in a Lua module.
 lua_accepts_more_statements() {
     if command -v luac >/dev/null 2>&1; then
-        { cat -- "$1"; printf '\nlocal _\n'; } | luac -p - 2>/dev/null
+        { cat -- "$1"; printf '\ndo end\n'; } | luac -p - 2>/dev/null
     else
-        ! grep -q '^[[:space:]]*return' "$1"
+        # Hyprland brings luac. Without it, better skip a file than break it.
+        ! grep -qw return "$1"
     fi
 }
 

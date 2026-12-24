@@ -181,6 +181,15 @@ for module in 'return { kb_layout = mine }' $'local input = {\n    kb_layout = m
   [[ $(<"$input") == "$module" ]] || fail "text added after return"
   grep -Fq 'Set kb_layout to de yourself' "$fixture/output" || fail "no hint about the unchanged module"
 done
+
+# Without luac, a file with any return statement stays as it is.
+mkdir "$fixture/no-luac"
+ln -s -t "$fixture/no-luac" /usr/bin/*
+rm -f -- "$fixture/no-luac"/luac*
+printf 'local kb_layout = mine\n  ; return kb_layout\n' > "$input"
+PATH="$stubs:$fixture/no-luac" KEYBOARD_LAYOUT_OVERRIDE=de run_setup
+[[ $(<"$input") == $'local kb_layout = mine\n  ; return kb_layout' ]] || fail "text added after return without luac"
+
 if command -v luac >/dev/null 2>&1; then
   printf 'local function mine()\n    return "gb"\nend\nhl.config({ input = {\n    kb_layout = mine(),\n} })\n' > "$input"
   KEYBOARD_LAYOUT_OVERRIDE=de run_setup
