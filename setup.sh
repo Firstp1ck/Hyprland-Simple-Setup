@@ -550,7 +550,7 @@ init_dotfiles_git_repo() {
 
 execute_command() {
     local cmd="$1"
-    local description="$2"
+    local description="${2:-$1}"
     local caller_function="${FUNCNAME[1]}"
 
     print_verbose "About to execute: $cmd (Description: $description)"
@@ -1423,13 +1423,13 @@ check_desktop_environment() {
         print_message "Current Desktop Session: $XDG_CURRENT_DESKTOP"
     elif [ -n "$DESKTOP_SESSION" ]; then
         print_message "Current Desktop Session: $DESKTOP_SESSION"
-    elif execute_command "pgrep -x plasmashell > /dev/null"; then
+    elif pgrep -x plasmashell >/dev/null; then
         print_message "Current Desktop Session: KDE"
-    elif execute_command "pgrep -x Hyprland > /dev/null" || [ -n "$HYPRLAND_INSTANCE_SIGNATURE" ]; then
+    elif pgrep -x Hyprland >/dev/null || [ -n "$HYPRLAND_INSTANCE_SIGNATURE" ]; then
         print_message "Current Desktop Session: Hyprland"
-    elif execute_command "pgrep -x gnome-shell > /dev/null"; then
+    elif pgrep -x gnome-shell >/dev/null; then
         print_message "Current Desktop Session: GNOME"
-    elif execute_command "pgrep -x xfce4-session > /dev/null"; then
+    elif pgrep -x xfce4-session >/dev/null; then
         print_message "Current Desktop Session: XFCE"
     else
         print_message "Current Desktop Session: Unknown"
