@@ -31,7 +31,7 @@ STUB
 cat > "$stubs/xkbcli" <<'STUB'
 #!/usr/bin/env bash
 case "$3:$5" in
-  us:|gb:|de:|de:nodeadkeys|ch:de_nodeadkeys|ch:fr|us,ru:|cz,us:|fr:) exit 0 ;;
+  us:|gb:|de:|de:nodeadkeys|ch:de_nodeadkeys|ch:fr|us,ru:|us,ru:,phonetic|cz,us:|fr:) exit 0 ;;
 esac
 exit 1
 STUB
@@ -60,6 +60,11 @@ run_setup() {
   choose_and_write > "$fixture/output" 2>&1 || fail "setup failed: $(tail -n 5 "$fixture/output")"
 }
 
+check_lua() {
+  command -v luac >/dev/null 2>&1 || return 0
+  luac -p "$input" || fail "$1: invalid Lua written"
+}
+
 expect_line() {
   grep -Fxq -- "$2" "$1" || fail "missing '$2' in $1"
 }
@@ -86,6 +91,9 @@ if [[ -r /usr/share/systemd/kbd-model-map ]]; then
 fi
 STUB_LOCALE='    VC Keymap: not-a-keymap\n   X11 Layout: (unset)' \
   expect_layout "unknown console keymap" $'us\tfallback, none detected'
+
+STUB_LOCALE='   X11 Layout: ru,us\n   X11 Variant: phonetic,' \
+  expect_layout "non-Latin pair with variant" $'us,ru:,phonetic\tsystem settings'
 
 export HYPRLAND_INSTANCE_SIGNATURE=test
 STUB_HYPR_LAYOUT=ch STUB_HYPR_VARIANT=fr STUB_LOCALE='   X11 Layout: de' \
@@ -156,13 +164,29 @@ expect_line "$input" '    kb_layout = mine,'
 [[ $("$repo_root/setup.sh" --show-keyboard-layout) == $'de\tyour input.lua' ]] || fail "appended layout not effective"
 KEYBOARD_LAYOUT_OVERRIDE=gb run_setup
 [[ $(grep -c 'Keyboard layout chosen' "$input") == 1 ]] || fail "second choice appended another block"
-if command -v luac >/dev/null 2>&1; then
-  luac -p "$input" || fail "invalid Lua written"
-fi
+check_lua "computed layout"
 
-printf 'return { kb_layout = mine }\n' > "$input"
-KEYBOARD_LAYOUT_OVERRIDE=de run_setup
-[[ $(<"$input") == 'return { kb_layout = mine }' ]] || fail "text added after return"
+# The last field of a table may have no comma.
+for last_line in 'kb_layout = "gb"' 'kb_layout = "gb" -- at home' 'kb_layout = "gb";'; do
+  printf 'hl.config({ input = {\n    %s\n} })\n' "$last_line" > "$input"
+  KEYBOARD_LAYOUT_OVERRIDE=us,ru run_setup
+  grep -Eq '^    kb_layout = "us,ru"[,;]' "$input" || fail "no separator after: $last_line"
+  expect_line "$input" '    kb_options = "grp:shifts_toggle",'
+  check_lua "$last_line"
+done
+
+for module in 'return { kb_layout = mine }' $'local input = {\n    kb_layout = mine,\n}\n  return input'; do
+  printf '%s\n' "$module" > "$input"
+  KEYBOARD_LAYOUT_OVERRIDE=de run_setup
+  [[ $(<"$input") == "$module" ]] || fail "text added after return"
+  grep -Fq 'Set kb_layout to de yourself' "$fixture/output" || fail "no hint about the unchanged module"
+done
+if command -v luac >/dev/null 2>&1; then
+  printf 'local function mine()\n    return "gb"\nend\nhl.config({ input = {\n    kb_layout = mine(),\n} })\n' > "$input"
+  KEYBOARD_LAYOUT_OVERRIDE=de run_setup
+  [[ $("$repo_root/setup.sh" --show-keyboard-layout) == $'de\tyour input.lua' ]] || fail "return inside a function blocked the choice"
+  check_lua "return inside a function"
+fi
 printf 'ok - custom input.lua files keep their own settings\n'
 
 # Dotfiles from before the Lua configuration.

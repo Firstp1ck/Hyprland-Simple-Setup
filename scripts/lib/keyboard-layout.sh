@@ -36,8 +36,10 @@ function split_line(line,   quote) {
         sub(/=$/, "= ", head)
     }
 }
-function with_value(line, new) {
+function with_value(line, new, followed) {
     split_line(line)
+    # The last field of a Lua table needs no separator until another one follows.
+    if (lua && followed && tail !~ /^[ \t]*[,;]/) tail = "," tail
     return lua ? head "\"" new "\"" tail : head new tail
 }
 function setting(key, new,   indent) {
@@ -77,7 +79,7 @@ END {
                     lines[at["kb_options"]] = with_value(lines[at["kb_options"]], (value == "" ? "" : value ",") "grp:shifts_toggle")
             } else if (!("kb_options" in at)) added = added "\n" setting("kb_options", "grp:shifts_toggle")
         }
-        lines[at["kb_layout"]] = with_value(lines[at["kb_layout"]], layout) added
+        lines[at["kb_layout"]] = with_value(lines[at["kb_layout"]], layout, added != "") added
     }
     for (n = 1; n <= NR; n++) print lines[n]
     if (editable) exit 0
@@ -163,9 +165,10 @@ system_keyboard_layout() {
         layout=$(xkb_layout_for_keymap "$keymap")
     fi
     # systemd lists non-Latin layouts as "ru,us". Hyprland matches shortcuts against
-    # the first layout, so Super+Q would not work there.
-    if [[ $layout =~ ^([a-z]+),us$ && $layout != cz,us ]]; then
+    # the first layout, so Super+Q would not work there. Variants move along.
+    if [[ $layout =~ ^([a-z]+),us(:([^,]*),?([^,]*))?$ && ${BASH_REMATCH[1]} != cz ]]; then
         layout="us,${BASH_REMATCH[1]}"
+        [[ -z ${BASH_REMATCH[3]}${BASH_REMATCH[4]} ]] || layout+=":${BASH_REMATCH[4]},${BASH_REMATCH[3]}"
     fi
     if [[ -n $layout ]] && ! keyboard_layout_valid "$layout"; then
         layout=${layout%%:*}
@@ -243,6 +246,15 @@ get_keyboard_layout_choice() {
     print_message "Keyboard layout: $KEYBOARD_LAYOUT ($KEYBOARD_LAYOUT_SOURCE)"
 }
 
+# Nothing may follow a final return statement in a Lua module.
+lua_accepts_more_statements() {
+    if command -v luac >/dev/null 2>&1; then
+        { cat -- "$1"; printf '\nlocal _\n'; } | luac -p - 2>/dev/null
+    else
+        ! grep -q '^[[:space:]]*return' "$1"
+    fi
+}
+
 # Writes the chosen layout to the input file Hyprland loads. An unchanged choice
 # leaves the file untouched.
 set_keyboard_layout_config() {
@@ -264,8 +276,7 @@ set_keyboard_layout_config() {
             KEYBOARD_LAYOUT=$fallback
             [[ $KEYBOARD_LAYOUT != keep && $(read_keyboard_config "$file") != "$KEYBOARD_LAYOUT" ]] || continue
         fi
-        # Nothing may follow a final return statement in a Lua module.
-        if [[ $file == *.lua ]] && ! read_keyboard_config "$file" >/dev/null && grep -q '^return' "$file"; then
+        if [[ $file == *.lua ]] && ! read_keyboard_config "$file" >/dev/null && ! lua_accepts_more_statements "$file"; then
             print_warning "Set kb_layout to $KEYBOARD_LAYOUT yourself in $file."
             record_warning "set_keyboard_layout_config" "Keyboard layout could not be set in $file"
             continue
