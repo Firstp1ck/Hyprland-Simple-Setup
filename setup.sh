@@ -2430,9 +2430,31 @@ update_yay() {
     fi
 }
 
+# pacman can leave empty download-* directories in its cache. "pacman -Sc" then
+# prints "error: could not open file ..." but exits 0, and the TUI marks the step
+# as failed. Keep directories with content, and everything while pacman is running.
+remove_stale_download_dirs() {
+    local lock_file dir command
+    local -a cache_dirs=()
+    lock_file="$(pacman-conf DBPath 2>/dev/null)" || return 0
+    lock_file="${lock_file%/}/db.lck"
+    while IFS= read -r dir; do
+        [ -d "$dir" ] && cache_dirs+=("$dir")
+    done < <(pacman-conf CacheDir 2>/dev/null)
+    [ ${#cache_dirs[@]} -gt 0 ] || return 0
+
+    printf -v command '[ -e %q ] || sudo find' "$lock_file"
+    for dir in "${cache_dirs[@]}"; do
+        printf -v command '%s %q' "$command" "$dir"
+    done
+    execute_command "$command -mindepth 1 -maxdepth 1 -type d -name 'download-*' -empty -delete" \
+        "Remove empty pacman download directories"
+}
+
 remove_cache() {
     announce_step "Removing pacman cache"
     check_yay
+    remove_stale_download_dirs
     if [[ "$DISTRO" == "endeavouros" ]]; then
         execute_command "sudo paccache -r && sudo pacman -Sc --noconfirm" "Remove pacman cache (EndeavourOS)"
         if [ -n "$AUR_HELPER" ]; then
