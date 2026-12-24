@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#172038"/>
+      <stop offset="55%" stop-color="#111524"/>
+      <stop offset="100%" stop-color="#11111b"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="64" cy="60" r="62" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#96d8ff" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#96d8ff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sheet" x1="30" y1="24" x2="96" y2="100" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#e5f6ff"/>
+      <stop offset="50%" stop-color="#96d8ff"/>
+      <stop offset="100%" stop-color="#69bef8"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded squircle matching the window's dark surface and blue Waybar border -->
+  <rect x="6" y="6" width="116" height="116" rx="26" fill="url(#bg)"/>
+  <rect x="6" y="6" width="116" height="116" rx="26" fill="url(#glow)"/>
+  <rect x="6" y="6" width="116" height="116" rx="26" fill="none" stroke="#96d8ff" stroke-width="4"/>
+
+  <!-- Calendar sheet with two rings, a header and one marked day -->
+  <g fill="none" stroke="url(#sheet)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="31" y="35" width="66" height="62" rx="11"/>
+    <path d="M 31 56 H 97 M 49 27 V 42 M 79 27 V 42"/>
+  </g>
+  <g fill="#96d8ff" fill-opacity="0.45">
+    <circle cx="48" cy="70" r="4.5"/>
+    <circle cx="64" cy="70" r="4.5"/>
+    <circle cx="80" cy="70" r="4.5"/>
+    <circle cx="48" cy="84" r="4.5"/>
+  </g>
+  <rect x="58" y="78" width="28" height="12" rx="4" fill="url(#sheet)"/>
+</svg>

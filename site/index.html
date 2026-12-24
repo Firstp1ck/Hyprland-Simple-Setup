@@ -143,6 +143,50 @@
       border-radius: 0.6rem;
       background: var(--surface);
     }
+    .apps {
+      margin-block-start: 2.65rem;
+      padding-block-start: 1.4rem;
+      border-block-start: 1px solid var(--border);
+    }
+
+    .apps ul {
+      margin: 0.75rem 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .apps li + li { border-block-start: 1px solid var(--border); }
+
+    .apps li a {
+      display: grid;
+      grid-template-columns: 3rem 9rem 1fr;
+      align-items: center;
+      gap: 0.15rem 1rem;
+      padding: 0.75rem 0.5rem;
+      border-radius: 0.35rem;
+      color: var(--muted);
+      text-decoration: none;
+    }
+
+    .apps li a:hover { background: var(--surface); }
+
+    .apps img {
+      display: block;
+      width: 3rem;
+      height: 3rem;
+    }
+
+    .apps strong {
+      color: var(--accent);
+      font-weight: 650;
+    }
+
+    .apps li a:hover strong { text-decoration: underline; }
+
+    @media (max-width: 36rem) {
+      .apps li a { grid-template-columns: 3rem 1fr; }
+      .apps img { grid-row: span 2; }
+    }
   </style>
 </head>
 <body>
@@ -171,6 +215,47 @@
         <source src="./demo.mp4?v=3" type="video/mp4">
         <a href="./demo.mp4?v=3">Download the walkthrough</a>
       </video>
+    </section>
+
+    <section class="apps" aria-labelledby="apps-title">
+      <h2 id="apps-title">Included apps on GitHub</h2>
+      <ul>
+        <li>
+          <a href="https://github.com/Firstp1ck/quickshell-launcher">
+            <img src="./icons/launcher.svg" alt="" width="48" height="48">
+            <strong>App Launcher</strong>
+            <span>Start apps, find files, calculate and convert currencies.</span>
+          </a>
+        </li>
+        <li>
+          <a href="https://github.com/Firstp1ck/hyprland-keybindings">
+            <img src="./icons/keybindings.svg" alt="" width="48" height="48">
+            <strong>Keybindings</strong>
+            <span>Search your Hyprland shortcuts and change them.</span>
+          </a>
+        </li>
+        <li>
+          <a href="https://github.com/Firstp1ck/quickshell-music">
+            <img src="./icons/music.svg" alt="" width="48" height="48">
+            <strong>Music</strong>
+            <span>Play your MPD library and organize playlists.</span>
+          </a>
+        </li>
+        <li>
+          <a href="https://github.com/Firstp1ck/quickshell-calendar">
+            <img src="./icons/calendar.svg" alt="" width="48" height="48">
+            <strong>Calendar</strong>
+            <span>See and edit Google, Microsoft and CalDAV appointments.</span>
+          </a>
+        </li>
+        <li>
+          <a href="https://github.com/Firstp1ck/Pacsea">
+            <img src="./icons/pacsea.svg" alt="" width="48" height="48">
+            <strong>Pacsea</strong>
+            <span>Browse and install Arch and AUR packages in the terminal.</span>
+          </a>
+        </li>
+      </ul>
     </section>
   </main>
   <script>
