@@ -309,6 +309,16 @@ function phase3_pkgbuild_updates
         end
     end
     
+    # An incomplete package fails for every AUR user, so stop before anything is pushed.
+    log_step "Check that the package contains every file setup.sh needs"
+    
+    if "$REPO_DIR/dev/scripts/check-aur-package.sh" "$AUR_GIT_DIR/PKGBUILD"
+        log_success "Package contents verified"
+    else
+        log_error "$AUR_GIT_DIR/PKGBUILD builds an incomplete package"
+        return 1
+    end
+    
     log_success "PKGBUILD updates complete"
     return 0
 end
