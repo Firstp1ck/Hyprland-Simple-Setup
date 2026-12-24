@@ -2989,8 +2989,8 @@ $exec_start
         return 1
     fi
 
-    # Reload systemd daemon and enable the service
-    if execute_command "sudo systemctl daemon-reload && sudo systemctl enable --now grub-btrfsd" "Enable grub-btrfsd service"; then
+    # A service that already runs reads the new command only after a restart.
+    if execute_command "sudo systemctl daemon-reload && sudo systemctl enable grub-btrfsd && sudo systemctl restart grub-btrfsd" "Enable grub-btrfsd service"; then
         track_config_status "Enable grub-btrfsd service" "$CHECK_MARK"
     else
         track_config_status "grub-btrfsd Configuration" "$CROSS_MARK"

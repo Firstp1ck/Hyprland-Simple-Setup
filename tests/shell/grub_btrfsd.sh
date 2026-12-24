@@ -41,7 +41,7 @@ if output=$(configure 2>&1); then
 fi
 [[ $output == *"No ExecStart found"* ]] || fail "missing unit not explained: $output"
 [[ ! -e $override ]] || fail "override written without an ExecStart"
-if grep -q 'enable --now grub-btrfsd' "$STUB_LOG"; then
+if grep -q 'enable grub-btrfsd' "$STUB_LOG"; then
   fail "service enabled without an ExecStart"
 fi
 
@@ -49,7 +49,8 @@ printf '[Service]\nExecStart=/usr/bin/grub-btrfsd --syslog /.snapshots\n' \
   > "$HSS_SYSTEMD_UNIT_DIR/grub-btrfsd.service"
 configure >"$fixture/out" 2>&1 || fail "packaged unit: $(<"$fixture/out")"
 assert_override '/usr/bin/grub-btrfsd --timeshift-auto --syslog /.snapshots' 'packaged unit'
-grep -q 'enable --now grub-btrfsd' "$STUB_LOG" || fail "service not enabled"
+grep -q 'enable grub-btrfsd' "$STUB_LOG" || fail "service not enabled"
+grep -q 'restart grub-btrfsd' "$STUB_LOG" || fail "running service keeps the old command"
 
 SNAPPER=1 configure >"$fixture/out" 2>&1 || fail "Snapper: $(<"$fixture/out")"
 assert_override '/usr/bin/grub-btrfsd --syslog /.snapshots' 'Snapper keeps the packaged command'
