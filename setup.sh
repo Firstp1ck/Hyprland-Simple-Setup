@@ -31,6 +31,8 @@ SETUP_SCRIPT_ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 source "$SETUP_SCRIPT_ROOT/scripts/lib/setup-reliability.sh"
 # shellcheck source=scripts/lib/agent-installers.sh
 source "$SETUP_SCRIPT_ROOT/scripts/lib/agent-installers.sh"
+# shellcheck source=scripts/lib/waybar-appimages.sh
+source "$SETUP_SCRIPT_ROOT/scripts/lib/waybar-appimages.sh"
 
 # Arrays to store update statuses
 mirror_updates=()
@@ -1673,6 +1675,7 @@ sync_installer_managed_runtime_files() {
         ".config/waybar/scripts/update_maintenance_action.sh"
         ".config/waybar/scripts/brightness.sh"
         ".config/waybar/scripts/waybar_launch.sh"
+        ".config/waybar/scripts/quickshell_app.sh"
         ".config/waybar/scripts/hss_jsonc.py"
         ".config/ironbar/config.toml"
         ".config/nwg-panel/bar"
@@ -2000,15 +2003,21 @@ replace_or_insert_lua_autostart() {
 }
 
 update_waybar_role_config() {
-    local file=$1 tmp
+    local file=$1 tmp app
+    local -a quickshell_apps=()
     [ "$ROLE_BAR" = waybar ] || return 0
     [ -f "$file" ] || return 0
     if is_dry_run; then
         write_file_atomic "$file" /dev/null "selected Waybar role actions"
         return 0
     fi
+    for app in keybindings music calendar; do
+        if [[ -x "$HOME/.local/share/hyprland-simple-setup/appimages/$app.AppImage" ]]; then
+            quickshell_apps+=("$app")
+        fi
+    done
     make_tmp tmp role-edit.XXXXXX || return 1
-    python "$SETUP_SCRIPT_ROOT/scripts/lib/update-waybar-roles.py" "$file" > "$tmp" \
+    python "$SETUP_SCRIPT_ROOT/scripts/lib/update-waybar-roles.py" "$file" "${quickshell_apps[@]}" > "$tmp" \
         && role_write_file "$file" "$tmp" "selected Waybar role actions"
 }
 
@@ -3415,6 +3424,8 @@ main() {
     install_pacman_packages
     install_aur_extras
     verify_installed_packages
+    announce_step "Install Quickshell apps for Waybar"
+    install_waybar_appimages
     announce_step "Install selected coding agents"
     install_official_agents || {
         print_error "Official coding-agent metadata validation failed"

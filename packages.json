@@ -2,6 +2,8 @@
   "hyprland_packages": {
     "core_hyprland": [
       "waybar",
+      "quickshell",
+      "lua",
       "hyprpaper",
       "hyprcursor",
       "hyprlock",
@@ -136,6 +138,9 @@
       "xdg-desktop-portal-gtk",
       "xdg-desktop-portal-kde",
       "gnome-keyring",
+      "gnome-online-accounts-gtk",
+      "fuse2",
+      "ca-certificates",
       "network-manager-applet",
       "networkmanager",
       "nm-connection-editor",
@@ -242,6 +247,8 @@
   },
   "package_descriptions": {
     "waybar": "Modular Wayland bar configured with JSONC and CSS; includes this setup's existing modules and theme.",
+    "quickshell": "Qt Quick runtime used by the Hyprland keybinding editor",
+    "lua": "Lua interpreter and compiler used by the Hyprland keybinding editor",
     "hyprpaper": "Wallpaper daemon for Hyprland",
     "hyprcursor": "Cursor theme support",
     "hyprlock": "Screen locker for Hyprland",
@@ -342,6 +349,9 @@
     "xdg-desktop-portal-gtk": "GTK portal backend",
     "xdg-desktop-portal-kde": "KDE portal backend",
     "gnome-keyring": "Secrets and keyring",
+    "gnome-online-accounts-gtk": "Account setup for Quickshell Calendar",
+    "fuse2": "FUSE runtime for desktop AppImages",
+    "ca-certificates": "Trusted certificate authorities for HTTPS connections",
     "network-manager-applet": "NetworkManager tray applet for joining networks; runs in a bar's system tray.",
     "networkmanager": "NetworkManager backend including nmtui, a keyboard-driven text interface for connections.",
     "nm-connection-editor": "GTK editor for saved network profiles and detailed settings; not a persistent tray applet.",
@@ -856,7 +866,14 @@
             "zenity",
             "curl",
             "less",
-            "lm_sensors"
+            "lm_sensors",
+            "quickshell",
+            "lua",
+            "gnome-online-accounts-gtk",
+            "gnome-keyring",
+            "fuse2",
+            "ca-certificates",
+            "xdg-utils"
           ]
         },
         {

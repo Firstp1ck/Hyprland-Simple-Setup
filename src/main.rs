@@ -5402,6 +5402,7 @@ mod tests {
                 "Install pacman packages",
                 "Install AUR extras",
                 "Verifying selected packages",
+                "Install Quickshell apps for Waybar",
                 "Install selected coding agents",
                 "Update configs",
                 "Configuring selected application roles",

@@ -90,7 +90,62 @@ def update_object(text, updates, removed=()):
     return text
 
 
-def update_bar(text):
+def add_quickshell_apps(text, apps):
+    bar = json.loads(json_text(text))
+    members, _ = object_members(text)
+    launcher = '"$HOME/.config/waybar/scripts/quickshell_app.sh"'
+    edits = []
+    additions = {}
+    if 'keybindings' in apps and isinstance(bar.get('custom/menu'), dict):
+        menu = bar['custom/menu']
+        actions = menu.get('menu-actions')
+        if isinstance(actions, dict) and actions.get('keybinds') == '$HOME/.config/waybar/scripts/keybinds.py':
+            _, start, end, _, _ = members['custom/menu']
+            fields, _ = object_members(text[start:end])
+            _, actions_start, actions_end, _, _ = fields['menu-actions']
+            actions_start += start
+            actions_end += start
+            edits.append((actions_start, actions_end,
+                          update_object(text[actions_start:actions_end], {'keybinds': f'{launcher} keybindings'})))
+
+    sections = ('modules-left', 'modules-center', 'modules-right')
+    module_lists = {section: bar[section] for section in sections if isinstance(bar.get(section), list)}
+    configured = bar.keys() | {module for modules in module_lists.values()
+                               for module in modules if isinstance(module, str)}
+    if ('music' in apps and 'custom/music' not in configured
+            and ('modules-center' not in bar or 'modules-center' in module_lists)):
+        if 'modules-center' not in bar:
+            additions['modules-center'] = ['custom/music']
+        else:
+            start = members['modules-center'][1] + 1
+            edits.append((start, start, '"custom/music"' + (', ' if module_lists['modules-center'] else '')))
+        music = f'{launcher} music'
+        additions['custom/music'] = {
+            'exec': f'{music} --bar', 'return-type': 'json', 'restart-interval': 10,
+            'exec-on-event': False, 'escape': True, 'max-length': 34,
+            'on-click': music, 'on-click-middle': f'{music} --control toggle',
+            'on-scroll-up': f'{music} --volume-step 5', 'on-scroll-down': f'{music} --volume-step -5',
+        }
+
+    if 'calendar' in apps and 'custom/calendar' not in configured:
+        calendar = f'{launcher} calendar'
+        for section, modules in module_lists.items():
+            if 'clock' not in modules:
+                continue
+            _, start, end, _, _ = members[section]
+            for token in TOKENS.finditer(text, start, end):
+                if token.group().startswith('"') and json.loads(token.group()) == 'clock':
+                    edits.append((token.start(), token.end(), '"custom/calendar"'))
+            additions['custom/calendar'] = {
+                'exec': f'{calendar} --waybar', 'return-type': 'json', 'restart-interval': 3,
+                'exec-on-event': False, 'on-click': calendar,
+                'on-click-right': '"$HOME/.config/hypr/scripts/float_calendar.sh"',
+            }
+    result = apply_edits(text, edits)
+    return update_object(result, additions) if additions else result
+
+
+def update_bar(text, apps=()):
     actions = {
         'clock': {'on-click': '$HOME/.config/hypr/scripts/float_calendar.sh'},
         'pulseaudio': {'on-click': '$HOME/.config/waybar/scripts/audio_control.sh',
@@ -111,21 +166,22 @@ def update_bar(text):
         _, start, end, _, _ = members[module]
         removed = ('interval', 'exec-if') if module == 'custom/notification' else ()
         edits.append((start, end, update_object(text[start:end], updates, removed)))
-    return apply_edits(text, edits)
+    result = apply_edits(text, edits)
+    return add_quickshell_apps(result, apps) if apps else result
 
 
-def update_document(text):
+def update_document(text, apps=()):
     clean = json_text(text)
     parsed = json.loads(clean)
     if isinstance(parsed, dict):
-        result = update_bar(text)
+        result = update_bar(text, apps)
     elif isinstance(parsed, list):
         edits = []
         pos = skip_space(clean, 0) + 1
         for _ in parsed:
             pos = skip_space(clean, pos)
             _, end = DECODER.raw_decode(clean, pos)
-            edits.append((pos, end, update_bar(text[pos:end])))
+            edits.append((pos, end, update_bar(text[pos:end], apps)))
             pos = skip_space(clean, end)
             if clean[pos] == ',':
                 pos += 1
@@ -138,7 +194,7 @@ def update_document(text):
 
 if __name__ == '__main__':
     try:
-        sys.stdout.write(update_document(Path(sys.argv[1]).read_text()))
+        sys.stdout.write(update_document(Path(sys.argv[1]).read_text(), sys.argv[2:]))
     except (ValueError, OSError, IndexError) as error:
         print(f'Cannot update Waybar configuration: {error}', file=sys.stderr)
         sys.exit(1)

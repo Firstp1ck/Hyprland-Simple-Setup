@@ -106,6 +106,8 @@ menu menuitem:hover {
 #custom-temperature,
 #keyboard-state,
 #clock,
+#custom-calendar,
+#custom-music,
 #language,
 #custom-input-method,
 #tray,
@@ -169,7 +171,8 @@ menu menuitem:hover {
   background-color: @critical;
 }
 
-#clock {
+#clock,
+#custom-calendar {
   margin-right: 0px;
 }
 
@@ -234,7 +237,9 @@ menu menuitem:hover {
 #bluetooth:hover,
 #custom-updates:hover,
 #custom-notification:hover,
-#clock:hover {
+#clock:hover,
+#custom-calendar:hover,
+#custom-music:hover {
   background-color: @hover-background;
   border-color: #cdd6f4;
 }
