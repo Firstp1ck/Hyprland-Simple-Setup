@@ -1,12 +1,30 @@
 #!/usr/bin/env bash
 
 install_waybar_appimage() {
-    local app=$1 release=$2 digest=$3 destination download installed_digest
+    local app=$1 repo=$2 destination metadata asset url digest download installed_digest
     destination="$HOME/.local/share/hyprland-simple-setup/appimages/$app.AppImage"
     if is_dry_run; then
         write_file_atomic "$destination" /dev/null "Install verified $app AppImage from GitHub"
         return
     fi
+
+    metadata=$(curl --disable --fail --silent --show-error --location \
+        --proto '=https' --proto-redir '=https' --connect-timeout 10 --max-time 20 \
+        --retry 2 --retry-max-time 45 --header 'Accept: application/vnd.github+json' \
+        "https://api.github.com/repos/Firstp1ck/$repo/releases/latest") || return 1
+    if ! asset=$(jq -er --arg prefix "https://github.com/Firstp1ck/$repo/releases/download/" '
+        .assets
+        | map(select(.state == "uploaded" and (.name | endswith("-x86_64.AppImage"))))
+        | select(length == 1) | .[0]
+        | select(.browser_download_url | strings | startswith($prefix))
+        | select(.digest | strings | test("^sha256:[a-f0-9]{64}$"))
+        | [.browser_download_url, (.digest | ltrimstr("sha256:"))]
+        | @tsv
+    ' <<<"$metadata"); then
+        print_error "Latest $app release must provide one x86-64 AppImage with a SHA-256 digest"
+        return 1
+    fi
+    IFS=$'\t' read -r url digest <<<"$asset"
 
     if [[ -f $destination && -x $destination ]]; then
         installed_digest=$(hss_sha256 "$destination") || return 1
@@ -20,7 +38,7 @@ install_waybar_appimage() {
     make_tmp download appimage.XXXXXX || return 1
     if ! curl --disable --fail --silent --show-error --location \
         --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 300 \
-        --retry 2 --retry-max-time 600 --output "$download" "https://github.com/Firstp1ck/$release"; then
+        --retry 2 --retry-max-time 600 --output "$download" "$url"; then
         return 1
     fi
     if [[ $(hss_sha256 "$download") != "$digest" ]]; then
@@ -37,16 +55,15 @@ install_waybar_appimages() {
         return 0
     fi
 
-    local app release digest
-    # Pin the release assets and their published SHA-256 checksums together.
-    while read -r app release digest; do
-        if ! install_waybar_appimage "$app" "$release" "$digest"; then
+    local app repo
+    while read -r app repo; do
+        if ! install_waybar_appimage "$app" "$repo"; then
             print_warning "Could not install the $app AppImage. Rerun setup to retry."
             record_warning install_waybar_appimages "Could not install the $app AppImage"
         fi
-    done <<'ASSETS'
-keybindings hyprland-keybindings/releases/download/v0.4.0/hyprland-keybindings-0.4.0-x86_64.AppImage b761f78068ab4922d092a9ea3a40d01f4b1586318ab529809d9624047d91d9fa
-music quickshell-music/releases/download/v0.1.0/Quickshell_Music-0.1.0-x86_64.AppImage 894ebdbf7c4cf6abfeb9d6f828b381d6d57212bfe932b7daa943158e3a724249
-calendar quickshell-calendar/releases/download/v0.1.0/Quickshell_Calendar-0.1.0-x86_64.AppImage d997a4b9be942cb24b61a35bba41a4bd344db64ed7a8ea9fb0bae015930a622b
-ASSETS
+    done <<'REPOSITORIES'
+keybindings hyprland-keybindings
+music quickshell-music
+calendar quickshell-calendar
+REPOSITORIES
 }

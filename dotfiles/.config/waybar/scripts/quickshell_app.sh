@@ -20,19 +20,10 @@ case "$app" in
         if [[ ! -x $image || ! -f "$config_home/hypr/hyprland.lua" ]]; then
             exec "$HOME/.config/waybar/scripts/keybinds.py"
         fi
-        if [[ ! -f "$config_home/quickshell/keybindings-editor/launch.py" ]]; then
-            zenity --question --title='Set up Keybinding Editor' \
-                --text='Install the editor? It will back up your Hyprland Lua configuration, attach its keybinding hooks and reload Hyprland.' \
-                --ok-label=Install || exit 0
-            if ! "$image" "${runtime_args[@]}" install; then
-                notify-send 'Keybinding Editor setup failed' 'Check the Waybar log for details.'
-                exit 1
-            fi
-        fi
         ;;
     music)
         if [[ $# -eq 1 && $1 == --bar ]]; then
-            # Music v0.1.0 emits a valid setup label with status 2, which Waybar hides.
+            # Music emits a valid setup label with status 2, which Waybar hides.
             status=0
             "$image" "${runtime_args[@]}" "$@" || status=$?
             if [[ $status == 2 ]]; then

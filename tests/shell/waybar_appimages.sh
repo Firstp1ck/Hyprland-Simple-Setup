@@ -15,38 +15,73 @@ set_role_defaults
     config="$HOME/.config/waybar/config.jsonc"
 
     curl() {
-        while [[ $1 != --output ]]; do shift; done
-        printf '%s\n' "$2" >> "$fixture/downloads"
-        cp -- "$fixture/asset" "$2"
+        local url=${!#} repo
+        printf '%s\n' "$url" >> "$fixture/requests"
+        case "$url" in
+            https://api.github.com/repos/Firstp1ck/*/releases/latest)
+                repo=${url%/releases/latest}
+                cat -- "$fixture/${repo##*/}.json"
+                ;;
+            https://github.com/Firstp1ck/*/releases/download/*/*-x86_64.AppImage)
+                while [[ $# -gt 1 && $1 != --output ]]; do shift; done
+                printf '%s\n' "$url" >> "$fixture/downloads"
+                cp -- "$fixture/asset" "$2"
+                ;;
+            *) return 22 ;;
+        esac
     }
 
-    ROLE_BAR=ironbar
-    install_waybar_appimages
-    [[ ! -e $fixture/downloads ]]
-    ROLE_BAR=waybar
+    release_fixture() {
+        local repo=$1 tag=$2 digest=$3 filename="$1-$2-x86_64.AppImage"
+        jq -n --arg tag "$tag" --arg name "$filename" --arg digest "$digest" \
+            --arg url "https://github.com/Firstp1ck/$repo/releases/download/$tag/$filename" '
+            {tag_name: $tag, assets: [
+                {name: "ignored-aarch64.AppImage", state: "uploaded"},
+                {name: ($name + ".sha256"), state: "uploaded"},
+                {name: $name, state: "uploaded", browser_download_url: $url, digest: $digest}
+            ]}
+        ' > "$fixture/$repo.json"
+    }
 
     uname() { printf '%s\n' x86_64; }
+    ROLE_BAR=ironbar
+    install_waybar_appimages
+    [[ ! -e $fixture/requests ]]
+    ROLE_BAR=waybar
+
     DRY_RUN=true
     install_waybar_appimages
-    [[ ${#DRY_RUN_OPERATIONS[@]} == 3 && ! -e $app_dir && ! -e $fixture/downloads ]]
+    [[ ${#DRY_RUN_OPERATIONS[@]} == 3 && ! -e $app_dir && ! -e $fixture/requests ]]
     DRY_RUN=false
 
     printf '#!/bin/sh\nprintf "%%s\\n" "$@"\n' > "$fixture/asset"
     digest=$(hss_sha256 "$fixture/asset")
+    for repo in hyprland-keybindings quickshell-music quickshell-calendar; do
+        release_fixture "$repo" fixture-v1 "sha256:$digest"
+    done
+    install_waybar_appimages
     for app in calendar music keybindings; do
-        install_waybar_appimage "$app" fixture "$digest"
         [[ -x $app_dir/$app.AppImage ]]
         cmp "$fixture/asset" "$app_dir/$app.AppImage"
     done
-    install_waybar_appimage music fixture "$digest"
+    install_waybar_appimages
     [[ $(wc -l < "$fixture/downloads") == 3 ]]
+    [[ $(grep -c '/releases/latest$' "$fixture/requests") == 6 ]]
 
-    printf 'invalid replacement\n' > "$fixture/asset"
-    if install_waybar_appimage music fixture 0000000000000000000000000000000000000000000000000000000000000000; then
-        printf 'Unverified asset was accepted\n' >&2
-        exit 1
-    fi
-    [[ $(hss_sha256 "$app_dir/music.AppImage") == "$digest" ]]
+    printf '# changed in fixture-v2\n' >> "$fixture/asset"
+    new_digest=$(hss_sha256 "$fixture/asset")
+    release_fixture quickshell-music fixture-v2 "sha256:$new_digest"
+    install_waybar_appimages
+    [[ $(wc -l < "$fixture/downloads") == 4 ]]
+    grep -q '/fixture-v2/' "$fixture/downloads"
+    cmp "$fixture/asset" "$app_dir/music.AppImage"
+
+    release_fixture quickshell-music fixture-v3 ""
+    ! install_waybar_appimage music quickshell-music || exit 1
+    [[ $(wc -l < "$fixture/downloads") == 4 ]]
+    release_fixture quickshell-music fixture-v3 "sha256:$digest"
+    ! install_waybar_appimage music quickshell-music || exit 1
+    [[ $(hss_sha256 "$app_dir/music.AppImage") == "$new_digest" ]]
 
     update_waybar_role_config "$config"
     jq -e '
@@ -76,6 +111,19 @@ JSONC
     launcher="$HOME/.config/waybar/scripts/quickshell_app.sh"
     [[ $("$launcher" music --volume-step -5 | tail -n 2) == $'--volume-step\n-5' ]]
     [[ $("$launcher" calendar --waybar | tail -n 1) == --waybar ]]
+
+    mkdir -p "$fixture/bin"
+    printf '#!/bin/sh\nexit 1\n' > "$fixture/bin/zenity"
+    chmod +x "$fixture/bin/zenity"
+    cat > "$app_dir/keybindings.AppImage" <<'KEYBINDINGS'
+#!/usr/bin/env bash
+if [[ ${1:-} == --appimage-extract-and-run ]]; then shift; fi
+[[ $# == 0 ]] || exit 1
+printf 'AppImage opened its first-launch flow\n'
+KEYBINDINGS
+    test ! -e "$HOME/.config/quickshell/keybindings-editor/launch.py"
+    output=$(PATH="$fixture/bin:$PATH" "$launcher" keybindings)
+    [[ $output == 'AppImage opened its first-launch flow' ]]
 
     cat > "$app_dir/music.AppImage" <<'MUSIC'
 #!/usr/bin/env bash

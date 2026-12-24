@@ -321,9 +321,9 @@ See [Application selections](Documents/app-selections.md) for direct-installer e
 
 ### Quickshell apps in Waybar
 
-On x86-64, selecting Waybar downloads the pinned AppImages for [Hyprland Keybindings](https://github.com/Firstp1ck/hyprland-keybindings/releases/tag/v0.4.0), [Quickshell Music](https://github.com/Firstp1ck/quickshell-music/releases/tag/v0.1.0), and [Quickshell Calendar](https://github.com/Firstp1ck/quickshell-calendar/releases/tag/v0.1.0). Setup verifies the release checksums before installing the files under `~/.local/share/hyprland-simple-setup/appimages/`. Rerun setup to retry a failed download.
+On x86-64, Waybar setup checks the latest stable GitHub release for each AppImage. It verifies downloads against GitHub's SHA-256 digests before installing them under `~/.local/share/hyprland-simple-setup/appimages/`. Rerun setup to check for updates or retry a failed download. [Hyprland Keybindings](https://github.com/Firstp1ck/hyprland-keybindings/releases/latest) · [Quickshell Music](https://github.com/Firstp1ck/quickshell-music/releases/latest) · [Quickshell Calendar](https://github.com/Firstp1ck/quickshell-calendar/releases/latest)
 
-- **Keybindings.** Right-click the Waybar menu and choose **View Keybinds**. In a Lua-based Hyprland session, the first launch asks before attaching the editor to Hyprland and reloading it. Hyprlang sessions use the existing keybind viewer.
+- **Keybindings.** Right-click the Waybar menu and choose **View Keybinds**. On first launch in a Lua-based Hyprland session, the app asks before attaching the editor to Hyprland and reloading it. Hyprlang sessions use the existing keybind viewer.
 - **Music.** Click the music label to choose a library and set up or connect to MPD. Middle-click toggles playback and scrolling changes the volume.
 - **Calendar.** Click the calendar clock to add accounts. Choose **Install** inside the app to enable background sync and reminders. Hover over the clock for upcoming events, or right-click to open the calendar selected during setup.
 
