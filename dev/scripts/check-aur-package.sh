@@ -32,7 +32,7 @@ missing=0
 while IFS= read -r path; do
     # A directory counts only with every file it has in the repository.
     while IFS= read -r file; do
-        if [[ ! -e "$share/$file" && ! -L "$share/$file" ]]; then
+        if [[ ! -e "$share/$file" ]]; then
             echo "Missing from package: $file" >&2
             missing=1
         fi
