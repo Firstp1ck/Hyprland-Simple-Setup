@@ -2,8 +2,8 @@ local apps = require("sources.app_variables")
 
 hl.config({
     input = {
-        kb_layout = "ch",
-        kb_variant = "de_nodeadkeys",
+        kb_layout = "us",
+        kb_variant = "",
         kb_model = "",
         kb_options = "numpad:pc",
         kb_rules = "",

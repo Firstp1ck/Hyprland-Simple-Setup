@@ -71,6 +71,7 @@ Changes since `v0.6.0`.
 - Added exclusive browser, terminal, shell, GUI editor, TUI editor, and launcher roles backed by `packages.json`.
 - Added per-run state, logs, manifests, scoped rollback with `--rollback`, and run discovery with `--list-runs`.
 - Added deterministic shell integration tests, offline package-registry checks, and separate Rust, shell, and JSON CI jobs.
+- Added a keyboard layout setting to the preflight screen, the setup prompt, and unattended runs (`KEYBOARD_LAYOUT_OVERRIDE`). It defaults to the layout the system uses now, or `us` if none is found.
 
 ### Changed
 - Hyprland now uses the Lua configuration rooted at `hyprland.lua`; retained `.conf` files are backups.
@@ -79,6 +80,7 @@ Changes since `v0.6.0`.
 - The Waybar clipboard and weather actions now honor the selected terminal and browser.
 
 ### Fixed
+- New installations no longer get a Swiss German keyboard layout regardless of the system setting.
 - Preserved argument boundaries and literal characters in generated Lua commands.
 - Removed unselected role alternatives from explicit and user-added package lists, and aligned registry token checks with Rust.
 - Prevented dry-run rollback from deleting files and used sudo for validated privileged deletions.

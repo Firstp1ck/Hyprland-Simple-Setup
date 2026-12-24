@@ -90,6 +90,8 @@ enum UiMode {
 struct PreflightConfig {
     prompt_default_yes: bool,
     shell_language_choice: u8, // 1,2,3
+    keyboard_layout: String,   // empty: setup.sh detects it
+    keyboard_layout_source: String,
     wallpaper_dir: String,
     monitor_setup_enabled: bool,
     monitor_config: String,
@@ -102,6 +104,7 @@ struct PreflightConfig {
 enum PreflightField {
     EnvPromptDefaultYn,
     EnvShellLanguageChoiceOverride,
+    EnvKeyboardLayoutOverride,
     Applications,
     EnvWallpaperDirOverride,
     EnvMonitorSetupEnabled,
@@ -342,6 +345,8 @@ impl AppState {
             preflight: PreflightConfig {
                 prompt_default_yes: true,
                 shell_language_choice: 1,
+                keyboard_layout: String::new(),
+                keyboard_layout_source: String::new(),
                 wallpaper_dir: default_wallpaper,
                 monitor_setup_enabled: false,
                 monitor_config: String::new(),
@@ -658,6 +663,9 @@ fn main() -> Result<()> {
         app.push_log_line(
             "setup.sh not found automatically. Set $HYPR_SETUP_PATH or run from repo root.",
         );
+    }
+    if let Err(reason) = load_keyboard_layout(&mut app, None) {
+        app.push_log_line(format!("Keyboard layout: {reason}"));
     }
 
     let tick_rate = Duration::from_millis(100);
@@ -1771,6 +1779,16 @@ fn draw_preflight_ui(f: &mut ratatui::Frame, app: &mut AppState, area: Rect) {
         sel(PreflightField::EnvShellLanguageChoiceOverride),
     ));
     rows.push(mk(
+        "Edit",
+        "Keyboard layout",
+        if pf.keyboard_layout.is_empty() {
+            "<detected during setup>".to_string()
+        } else {
+            format!("{} ({})", pf.keyboard_layout, pf.keyboard_layout_source)
+        },
+        sel(PreflightField::EnvKeyboardLayoutOverride),
+    ));
+    rows.push(mk(
         "Enter",
         "Applications",
         format!("{} groups", ROLE_ORDER.len()),
@@ -1927,6 +1945,9 @@ fn draw_preflight_ui(f: &mut ratatui::Frame, app: &mut AppState, area: Rect) {
 
         let field = match app.preflight_focus {
             PreflightField::EnvWallpaperDirOverride => "WALLPAPER_DIR_OVERRIDE",
+            PreflightField::EnvKeyboardLayoutOverride => {
+                "Layout or layout:variant, e.g. us, gb, ch:fr (empty: detect)"
+            }
             PreflightField::EnvMonitorConfig => "MONITOR_CONFIG",
             PreflightField::Password => "PASSWORD",
             PreflightField::AddPackages => "ADD PACKAGES (comma-separated)",
@@ -2843,6 +2864,9 @@ fn spawn_setup(app: &mut AppState, flags: &[&str]) -> Result<()> {
         "SHELL_LANGUAGE_CHOICE_OVERRIDE",
         pf.shell_language_choice.to_string(),
     );
+    if !pf.keyboard_layout.is_empty() {
+        cmd.env("KEYBOARD_LAYOUT_OVERRIDE", pf.keyboard_layout.clone());
+    }
     cmd.env("WALLPAPER_DIR_OVERRIDE", pf.wallpaper_dir.clone());
     cmd.env(
         "MONITOR_SETUP_ENABLED",
@@ -3603,9 +3627,12 @@ fn handle_preflight_keys(app: &mut AppState, key: KeyEvent) -> Result<bool> {
                 app.edit_buffer.clear();
             }
             KeyCode::Char('q') => {
-                // For password input, 'q' should be treated as a regular character
+                // Passwords and keyboard variants such as "cz:qwerty" can contain 'q'.
                 // For other text inputs, 'q' cancels editing
-                if app.preflight_focus == PreflightField::Password {
+                if matches!(
+                    app.preflight_focus,
+                    PreflightField::Password | PreflightField::EnvKeyboardLayoutOverride
+                ) {
                     app.edit_buffer.push('q');
                 } else {
                     app.editing = false;
@@ -3648,6 +3675,21 @@ fn handle_preflight_keys(app: &mut AppState, key: KeyEvent) -> Result<bool> {
                         // keep editing true to show popup; do not apply yet
                         return Ok(false);
                     }
+                }
+                if app.preflight_focus == PreflightField::EnvKeyboardLayoutOverride {
+                    let layout = app.edit_buffer.trim().to_string();
+                    app.edit_buffer.clear();
+                    // An unchanged value keeps showing where it was detected.
+                    if !layout.is_empty() && layout == app.preflight.keyboard_layout {
+                        app.editing = false;
+                        app.edit_kind = EditKind::None;
+                    } else if let Err(reason) = load_keyboard_layout(app, Some(&layout)) {
+                        show_info(app, "Keyboard layout not changed", vec![reason]);
+                    } else {
+                        app.editing = false;
+                        app.edit_kind = EditKind::None;
+                    }
+                    return Ok(false);
                 }
                 apply_edit_buffer(app);
                 app.editing = false;
@@ -3719,6 +3761,7 @@ fn handle_preflight_keys(app: &mut AppState, key: KeyEvent) -> Result<bool> {
                     app.editing = true;
                     app.edit_kind = EditKind::SelectApplications;
                 }
+                PreflightField::EnvKeyboardLayoutOverride => begin_editing(app),
                 PreflightField::EnvWallpaperDirOverride => begin_editing(app),
                 PreflightField::EnvMonitorConfig => begin_editing(app),
                 PreflightField::Password => begin_editing(app),
@@ -3753,7 +3796,8 @@ fn handle_preflight_keys(app: &mut AppState, key: KeyEvent) -> Result<bool> {
 fn preflight_focus_next(app: &mut AppState) {
     app.preflight_focus = match app.preflight_focus {
         PreflightField::EnvPromptDefaultYn => PreflightField::EnvShellLanguageChoiceOverride,
-        PreflightField::EnvShellLanguageChoiceOverride => PreflightField::Applications,
+        PreflightField::EnvShellLanguageChoiceOverride => PreflightField::EnvKeyboardLayoutOverride,
+        PreflightField::EnvKeyboardLayoutOverride => PreflightField::Applications,
         PreflightField::Applications => PreflightField::EnvWallpaperDirOverride,
         PreflightField::EnvWallpaperDirOverride => PreflightField::EnvMonitorSetupEnabled,
         PreflightField::EnvMonitorSetupEnabled => PreflightField::EnvMonitorConfig,
@@ -3772,7 +3816,8 @@ fn preflight_focus_prev(app: &mut AppState) {
     app.preflight_focus = match app.preflight_focus {
         PreflightField::EnvPromptDefaultYn => PreflightField::Start,
         PreflightField::EnvShellLanguageChoiceOverride => PreflightField::EnvPromptDefaultYn,
-        PreflightField::Applications => PreflightField::EnvShellLanguageChoiceOverride,
+        PreflightField::EnvKeyboardLayoutOverride => PreflightField::EnvShellLanguageChoiceOverride,
+        PreflightField::Applications => PreflightField::EnvKeyboardLayoutOverride,
         PreflightField::EnvWallpaperDirOverride => PreflightField::Applications,
         PreflightField::EnvMonitorSetupEnabled => PreflightField::EnvWallpaperDirOverride,
         PreflightField::EnvMonitorConfig => PreflightField::EnvMonitorSetupEnabled,
@@ -3847,6 +3892,11 @@ fn begin_editing(app: &mut AppState) {
             app.editing = true;
             app.edit_kind = EditKind::Text;
             app.edit_buffer = app.preflight.wallpaper_dir.clone();
+        }
+        PreflightField::EnvKeyboardLayoutOverride => {
+            app.editing = true;
+            app.edit_kind = EditKind::Text;
+            app.edit_buffer = app.preflight.keyboard_layout.clone();
         }
         PreflightField::EnvMonitorConfig => {
             if !app.monitor_setup_available {
@@ -4051,6 +4101,34 @@ fn discover_hypr_monitors() -> Vec<MonitorInfo> {
     }
 
     discover_drm_connectors()
+}
+
+/// Asks setup.sh for the keyboard layout it would use, so detection and validation
+/// have one implementation. `None` honors an exported KEYBOARD_LAYOUT_OVERRIDE and
+/// an empty string detects the layout again. On error the current value stays.
+fn load_keyboard_layout(app: &mut AppState, layout: Option<&str>) -> Result<(), String> {
+    let script = app.setup_script.as_ref().ok_or("setup.sh not found")?;
+    let mut cmd = Command::new("bash");
+    cmd.arg(script)
+        .arg("--show-keyboard-layout")
+        .stdin(Stdio::null());
+    if let Some(layout) = layout {
+        cmd.env("KEYBOARD_LAYOUT_OVERRIDE", layout);
+    }
+    let output = cmd
+        .output()
+        .map_err(|error| format!("Could not run setup.sh: {error}"))?;
+    if !output.status.success() {
+        return Err(String::from_utf8_lossy(&output.stderr).trim().to_string());
+    }
+    let text = String::from_utf8_lossy(&output.stdout);
+    let (value, source) = text
+        .trim_end()
+        .split_once('\t')
+        .ok_or("setup.sh reported no keyboard layout")?;
+    app.preflight.keyboard_layout = value.to_string();
+    app.preflight.keyboard_layout_source = source.to_string();
+    Ok(())
 }
 
 fn show_info(app: &mut AppState, title: &str, lines: Vec<String>) {
@@ -4702,6 +4780,11 @@ mod tests {
         assert!(!screen.contains("Fish language"));
         app.preflight_focus = PreflightField::EnvShellLanguageChoiceOverride;
         preflight_focus_next(&mut app);
+        assert_eq!(
+            app.preflight_focus,
+            PreflightField::EnvKeyboardLayoutOverride
+        );
+        preflight_focus_next(&mut app);
         assert_eq!(app.preflight_focus, PreflightField::Applications);
         preflight_focus_next(&mut app);
         assert_eq!(app.preflight_focus, PreflightField::EnvWallpaperDirOverride);
@@ -4710,8 +4793,70 @@ mod tests {
         preflight_focus_prev(&mut app);
         assert_eq!(
             app.preflight_focus,
+            PreflightField::EnvKeyboardLayoutOverride
+        );
+        preflight_focus_prev(&mut app);
+        assert_eq!(
+            app.preflight_focus,
             PreflightField::EnvShellLanguageChoiceOverride
         );
+    }
+
+    #[test]
+    fn keyboard_layout_is_detected_validated_and_passed_to_setup() {
+        let dir = std::env::temp_dir().join(format!("hss-keyboard-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let script = dir.join("setup.sh");
+        std::fs::write(
+            &script,
+            r#"case "$1:$KEYBOARD_LAYOUT_OVERRIDE" in
+  --show-keyboard-layout:) printf 'ch:fr\tsystem settings\n' ;;
+  --show-keyboard-layout:cz:qwerty) printf 'cz:qwerty\tchosen\n' ;;
+  --show-keyboard-layout:*) echo "Unknown keyboard layout: $KEYBOARD_LAYOUT_OVERRIDE" >&2; exit 1 ;;
+  *) echo "setup got $KEYBOARD_LAYOUT_OVERRIDE" ;;
+esac
+"#,
+        )
+        .unwrap();
+        // The package registry belongs to the real setup.sh.
+        let (tx, rx) = mpsc::channel();
+        let registry = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("setup.sh");
+        let mut app = AppState::new(rx, tx, Some(registry));
+        app.setup_script = Some(script);
+        app.ui_mode = UiMode::Preflight;
+        assert!(render_app_screen(&mut app, 120, 24).contains("<detected during setup>"));
+
+        load_keyboard_layout(&mut app, Some("")).unwrap();
+        assert!(render_app_screen(&mut app, 120, 24).contains("ch:fr (system settings)"));
+
+        let key = |code| KeyEvent::new(code, event::KeyModifiers::NONE);
+        let enter_layout = |app: &mut AppState, text: &str| {
+            app.preflight_focus = PreflightField::EnvKeyboardLayoutOverride;
+            handle_preflight_keys(app, key(KeyCode::Enter)).unwrap();
+            app.edit_buffer.clear();
+            for c in text.chars() {
+                handle_preflight_keys(app, key(KeyCode::Char(c))).unwrap();
+            }
+            handle_preflight_keys(app, key(KeyCode::Enter)).unwrap();
+        };
+        enter_layout(&mut app, "german");
+        assert_eq!(app.edit_kind, EditKind::Info);
+        assert_eq!(app.info_lines, ["Unknown keyboard layout: german"]);
+        assert_eq!(app.preflight.keyboard_layout, "ch:fr");
+        handle_preflight_keys(&mut app, key(KeyCode::Enter)).unwrap();
+        assert!(!app.editing);
+
+        enter_layout(&mut app, "cz:qwerty");
+        assert!(!app.editing);
+        assert!(render_app_screen(&mut app, 120, 24).contains("cz:qwerty (chosen)"));
+
+        app.preflight.dry_run = true;
+        spawn_setup(&mut app, &["--dry-run"]).unwrap();
+        app.child.take().unwrap().wait().unwrap();
+        let line = std::iter::from_fn(|| app.rx.recv_timeout(Duration::from_secs(5)).ok())
+            .find(|line| line.starts_with("setup got"));
+        assert_eq!(line.as_deref(), Some("setup got cz:qwerty"));
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

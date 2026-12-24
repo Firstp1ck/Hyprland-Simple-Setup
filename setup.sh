@@ -33,6 +33,8 @@ source "$SETUP_SCRIPT_ROOT/scripts/lib/setup-reliability.sh"
 source "$SETUP_SCRIPT_ROOT/scripts/lib/agent-installers.sh"
 # shellcheck source=scripts/lib/waybar-appimages.sh
 source "$SETUP_SCRIPT_ROOT/scripts/lib/waybar-appimages.sh"
+# shellcheck source=scripts/lib/keyboard-layout.sh
+source "$SETUP_SCRIPT_ROOT/scripts/lib/keyboard-layout.sh"
 
 # Arrays to store update statuses
 mirror_updates=()
@@ -3432,6 +3434,7 @@ main() {
     load_role_selections || return 1
     prepare_package_selections || return 1
     get_shell_language_choice || return 1
+    get_keyboard_layout_choice || return 1
     check_desktop_environment
 
     if ! command -v xdg-user-dirs-update &>/dev/null; then
@@ -3522,6 +3525,11 @@ main() {
         record_hard_failure "set_shell_language_config" "Selected shell language write failed"
         return 1
     }
+    set_keyboard_layout_config || {
+        print_error "Failed to configure the keyboard layout"
+        record_hard_failure "set_keyboard_layout_config" "Keyboard layout write failed"
+        return 1
+    }
     configure_roles || {
         print_error "Failed to configure selected application roles"
         record_hard_failure "configure_roles" "Required role configuration write failed"
@@ -3564,7 +3572,9 @@ run_role_test_scenario() {
     load_role_selections || return 1
     prepare_package_selections || return 1
     get_shell_language_choice || return 1
+    get_keyboard_layout_choice || return 1
     set_shell_language_config || return 1
+    set_keyboard_layout_config || return 1
     configure_roles || return 1
     configure_shell || return 1
     configure_environment || return 1
@@ -3673,6 +3683,7 @@ CONFIGURE_SDDM_ONLY=false
 TEST_SCENARIO=""
 ROLLBACK_RUN_ID=""
 LIST_RUNS=false
+SHOW_KEYBOARD_LAYOUT=false
 printf -v ORIGINAL_ARGS '%q ' "$@"
 ORIGINAL_ARGS=${ORIGINAL_ARGS% }
 
@@ -3684,6 +3695,7 @@ while [[ "$#" -gt 0 ]]; do
         --configure-sddm) CONFIGURE_SDDM_ONLY=true ;;
         --init-dotfiles-git) INIT_DOTFILES_GIT_REPO=true ;;
         --list-runs) LIST_RUNS=true ;;
+        --show-keyboard-layout) SHOW_KEYBOARD_LAYOUT=true ;;
         --rollback)
             [ "$#" -ge 2 ] || { print_error "--rollback requires a run ID"; exit 2; }
             ROLLBACK_RUN_ID=$2
@@ -3701,6 +3713,11 @@ done
 
 if [ "$LIST_RUNS" = true ]; then
     hss_list_runs
+    exit $?
+fi
+
+if [ "$SHOW_KEYBOARD_LAYOUT" = true ]; then
+    show_keyboard_layout
     exit $?
 fi
 

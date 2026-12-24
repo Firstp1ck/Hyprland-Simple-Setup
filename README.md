@@ -226,14 +226,21 @@ Usage (Preflight screen):
 - Navigate: Tab/Shift-Tab or j/k or ↑/↓
 - Change booleans: Space or ←/→
 - Change shell language (1/2/3): ←/→. Applies to every shell selected in Applications, including additional shells.
-- Edit text fields (wallpaper dir, monitor config): press e or Enter; Enter saves; Esc cancels
+- Edit text fields (keyboard layout, wallpaper dir, monitor config): press e or Enter; Enter saves; Esc cancels
 - Start: focus “Start unattended install (Enter)” and press Enter
 
 During installation, scroll output with the mouse wheel, scrollbar, or PgUp/PgDn. Home jumps to the oldest retained output; End or **Follow** resumes live scrolling. Press `v` to switch between compact and detailed output. Scrolling does not interrupt setup.
 
 Notes:
-- The TUI sets environment variables for a non-interactive run, including `NON_INTERACTIVE`, `PROMPT_DEFAULT_YN`, `SHELL_LANGUAGE_CHOICE_OVERRIDE`, `WALLPAPER_DIR_OVERRIDE`, `MONITOR_SETUP_ENABLED`, `MONITOR_CONFIG`, and `AUTO_CONTINUE_ON_WARNINGS`.
+- The TUI sets environment variables for a non-interactive run, including `NON_INTERACTIVE`, `PROMPT_DEFAULT_YN`, `SHELL_LANGUAGE_CHOICE_OVERRIDE`, `KEYBOARD_LAYOUT_OVERRIDE`, `WALLPAPER_DIR_OVERRIDE`, `MONITOR_SETUP_ENABLED`, `MONITOR_CONFIG`, and `AUTO_CONTINUE_ON_WARNINGS`.
 - Shell language updates `LANG`, `LANGUAGE`, and an existing `LC_ALL` in the selected Bash, Fish, and Zsh startup files. `FISH_LANGUAGE_CHOICE_OVERRIDE` remains a fallback for older unattended commands; `SHELL_LANGUAGE_CHOICE_OVERRIDE` takes precedence.
+- Keyboard layout uses XKB names, written as `layout` or `layout:variant`: `us`, `gb`, `ch:fr`. The default is the first of these that is set:
+  1. your existing `~/dotfiles/.config/hypr/sources/input.lua`, which stays unchanged unless you choose another layout
+  2. the running Hyprland session, unless it reports Hyprland's own default `us` and the system is set to something else
+  3. the system setting shown by `localectl`; a console keymap such as `uk` is translated to its XKB layout `gb`
+  4. `us`, if none is found
+
+  `keep` leaves an existing input configuration alone and is the default when its layout cannot be read. For several layouts, such as `us,ru`, press both Shift keys to switch. Put a Latin layout first, because Hyprland matches shortcuts against the first one. Unattended runs use `KEYBOARD_LAYOUT_OVERRIDE`. The setting applies to Hyprland; the login screen uses the system layout.
 - It also passes the selected packages and primary app for each application role. See [Application roles](#application-roles).
 - The installer will still use `sudo` for privileged operations when needed.
 
