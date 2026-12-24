@@ -107,6 +107,7 @@ elif mode == 'action':
                 "claude-code": "claude",
                 "codex-cli": "codex",
                 "cursor-cli": "cursor-agent",
+                "goose": "goose",
             }[agent]
             primary = {"package": agent, "executable": executable, "binary_paths": []}
             executable_map[agent] = str(self.bin / executable)
@@ -178,6 +179,16 @@ elif mode == 'action':
         self.assertFalse(any(value.startswith("--action") for value in calls[0]))
         self.assertEqual(self.incident_paths(), [])
         self.assertFalse(self.terminal_events.exists())
+
+    def test_agent_without_a_known_start_command_is_not_offered(self):
+        (self.bin / "goose").symlink_to("pi")
+        self.write_roles(agent="goose")
+        result = self.run_adapter(TEST_NOTIFY_MODE="dismiss")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        calls = self.json_lines(self.notify_events)
+        self.assertEqual(len(calls), 1)
+        self.assertFalse(any(value.startswith("--action") for value in calls[0]))
+        self.assertEqual(self.incident_paths(), [])
 
     def test_failed_action_notification_falls_back_once_without_agent_dispatch(self):
         result = self.run_adapter(

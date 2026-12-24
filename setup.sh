@@ -64,7 +64,7 @@ ROLE_DATA_FILE=""
 ROLE_SELECTIONS_LOADED=false
 PACKAGE_SELECTIONS_PREPARED=false
 SELECTED_PACKAGES_VERIFIED=false
-ROLE_NAMES=(browser shell terminal multiplexer file_manager tui_file_manager notifications tui_editor gui_editor bar dock calendar bluetooth network audio launcher agent)
+ROLE_NAMES=(browser shell terminal multiplexer file_manager tui_file_manager notifications tui_editor gui_editor bar dock calendar bluetooth network audio launcher agent ade)
 declare -a SELECTED_PACMAN_LIST=()
 declare -a SELECTED_AUR_LIST=()
 declare -a SELECTED_ALL_PACKAGES=()
@@ -2198,14 +2198,14 @@ configure_roles() {
         file="$root/environment_variables.lua"
         replace_config_line "$file" '^hl[.]env[(]"BROWSER",' "hl.env(\"BROWSER\", $browser_exec_lua)" "selected browser environment" || return 1
         if [ -n "$ROLE_AGENT_PACKAGES" ]; then
-            replace_config_line "$file" 'hss-role:agent-path$' 'hl.env("PATH", os.getenv("HOME") .. "/.local/bin:" .. os.getenv("HOME") .. "/.opencode/bin:" .. (os.getenv("PATH") or "")) -- hss-role:agent-path' "selected agent executable paths" || return 1
+            replace_config_line "$file" 'hss-role:agent-path$' 'hl.env("PATH", os.getenv("HOME") .. "/.local/bin:" .. os.getenv("HOME") .. "/.opencode/bin:" .. os.getenv("HOME") .. "/.kilo/bin:" .. os.getenv("HOME") .. "/.kimi-code/bin:" .. (os.getenv("PATH") or "")) -- hss-role:agent-path' "selected agent executable paths" || return 1
         else
             remove_config_matching "$file" 'hss-role:agent-path$' "disabled agent executable paths" || return 1
         fi
 
         file="$root/environment_variables.conf"
         if [ -n "$ROLE_AGENT_PACKAGES" ]; then
-            replace_config_line "$file" 'hss-role:agent-path$' 'env = PATH,$HOME/.local/bin:$HOME/.opencode/bin:$PATH # hss-role:agent-path' "selected agent executable paths for Hyprlang" || return 1
+            replace_config_line "$file" 'hss-role:agent-path$' 'env = PATH,$HOME/.local/bin:$HOME/.opencode/bin:$HOME/.kilo/bin:$HOME/.kimi-code/bin:$PATH # hss-role:agent-path' "selected agent executable paths for Hyprlang" || return 1
         else
             remove_config_matching "$file" 'hss-role:agent-path$' "disabled agent executable paths for Hyprlang" || return 1
         fi
@@ -2247,7 +2247,7 @@ configure_roles() {
         replace_config_line "$file" '^set -gx MANPAGER ' "set -gx MANPAGER '$editor_bin'" "selected TUI editor pager" || return 1
         replace_config_line "$file" '^set -gx MENU_DMENU ' "set -gx MENU_DMENU \"$HOME/.config/hypr/scripts/menu_exec.sh --dmenu\"" "selected launcher dmenu wrapper" || return 1
         if [ -n "$ROLE_AGENT_PACKAGES" ]; then
-            replace_config_line "$file" 'hss-role:agent-path$' 'fish_add_path --prepend $HOME/.local/bin $HOME/.opencode/bin # hss-role:agent-path' "selected agent executable paths" || return 1
+            replace_config_line "$file" 'hss-role:agent-path$' 'fish_add_path --prepend $HOME/.local/bin $HOME/.opencode/bin $HOME/.kilo/bin $HOME/.kimi-code/bin # hss-role:agent-path' "selected agent executable paths" || return 1
         else
             remove_config_matching "$file" 'hss-role:agent-path$' "disabled agent executable paths" || return 1
         fi

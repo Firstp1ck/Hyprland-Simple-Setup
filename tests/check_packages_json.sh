@@ -86,7 +86,8 @@ if ! jq -e '
       network: ["single", true, "plasma-nm"],
       audio: ["single", true, "pavucontrol-qt"],
       launcher: ["single", true, "wofi"],
-      agent: ["multiple", false, "pi"]
+      agent: ["multiple", false, "pi"],
+      ade: ["multiple", false, null]
     };
   def expected_options:
     {
@@ -106,7 +107,8 @@ if ! jq -e '
       network: ["network-manager-applet", "networkmanager", "nm-connection-editor", "plasma-nm"],
       audio: ["alsa-utils", "ncpamixer", "pavucontrol", "pavucontrol-qt", "qastools"],
       launcher: ["bemenu", "fuzzel", "rofi", "tofi", "wofi"],
-      agent: ["claude-code", "codex-cli", "cursor-cli", "opencode", "pi"]
+      agent: ["amp", "antigravity-cli", "claude-code", "codex-cli", "copilot-cli", "cursor-cli", "droid", "goose", "kilo", "kimi-code", "kiro-cli", "omp", "opencode", "pi"],
+      ade: ["antigravity", "opencode-desktop", "paseo-bin", "stably-orca-bin", "t3code-bin"]
     };
 
   . as $root
@@ -118,7 +120,7 @@ if ! jq -e '
   and (.aur_packages | type == "object" and length > 0
        and all(to_entries[]; (.key | length > 0) and (.value | type == "array" and all(.[]; package_name))))
   and (.official_packages | type == "object" and length > 0
-       and ([to_entries[].value[]] | sort == ["claude-code", "codex-cli", "cursor-cli", "opencode", "pi"])
+       and ([to_entries[].value[]] | sort == expected_options.agent)
        and all(to_entries[]; (.key | length > 0) and (.value | type == "array" and all(.[]; package_name))))
   and (.package_descriptions | type == "object" and all(to_entries[]; (.key | package_name) and (.value | type == "string" and length > 0)))
   and (.required | type == "object" and keys_exact(["aur", "pacman"])
@@ -176,7 +178,23 @@ if ! jq -e '
         {package:"opencode", source:"official", executable:"opencode", args:[], extra_packages:["curl","tar","gzip"], installer:{url:"https://opencode.ai/install",shell:"bash",args:["--no-modify-path"]}, binary_paths:["{HOME}/.opencode/bin/opencode"]},
         {package:"claude-code", source:"official", executable:"claude", args:[], extra_packages:["curl"], installer:{url:"https://claude.ai/install.sh",shell:"bash",args:[]}, binary_paths:["{HOME}/.local/bin/claude"]},
         {package:"codex-cli", source:"official", executable:"codex", args:[], extra_packages:["curl","tar","gzip"], installer:{url:"https://chatgpt.com/codex/install.sh",shell:"sh",args:[]}, binary_paths:["{HOME}/.local/bin/codex"]},
-        {package:"cursor-cli", source:"official", executable:"cursor-agent", args:[], extra_packages:["curl","tar","gzip"], installer:{url:"https://cursor.com/install",shell:"bash",args:[]}, binary_paths:["{HOME}/.local/bin/cursor-agent"]}
+        {package:"cursor-cli", source:"official", executable:"cursor-agent", args:[], extra_packages:["curl","tar","gzip"], installer:{url:"https://cursor.com/install",shell:"bash",args:[]}, binary_paths:["{HOME}/.local/bin/cursor-agent"]},
+        {package:"antigravity-cli", source:"official", executable:"agy", args:[], extra_packages:["curl","tar","gzip"], installer:{url:"https://antigravity.google/cli/install.sh",shell:"bash",args:["--dir","{HOME}/.local/bin"]}, binary_paths:["{HOME}/.local/bin/agy"]},
+        {package:"copilot-cli", source:"official", executable:"copilot", args:[], extra_packages:["curl","tar","gzip"], installer:{url:"https://gh.io/copilot-install",shell:"bash",args:[]}, binary_paths:["{HOME}/.local/bin/copilot"]},
+        {package:"amp", source:"official", executable:"amp", args:[], extra_packages:["curl","gzip"], installer:{url:"https://ampcode.com/install.sh",shell:"bash",args:[]}, binary_paths:["{HOME}/.local/bin/amp"]},
+        {package:"droid", source:"official", executable:"droid", args:[], extra_packages:["curl"], installer:{url:"https://app.factory.ai/cli",shell:"sh",args:[]}, binary_paths:["{HOME}/.local/bin/droid"]},
+        {package:"kiro-cli", source:"official", executable:"kiro-cli", args:[], extra_packages:["curl","unzip"], installer:{url:"https://cli.kiro.dev/install",shell:"bash",args:["--no-modify-path"]}, binary_paths:["{HOME}/.local/bin/kiro-cli"]},
+        {package:"kilo", source:"official", executable:"kilo", args:[], extra_packages:["curl","tar","gzip"], installer:{url:"https://kilo.ai/cli/install",shell:"bash",args:["--no-modify-path"]}, binary_paths:["{HOME}/.kilo/bin/kilo"]},
+        {package:"goose", source:"official", executable:"goose", args:[], extra_packages:["curl","tar","bzip2"], installer:{url:"https://github.com/aaif-goose/goose/releases/download/stable/download_cli.sh",shell:"bash",args:[]}, binary_paths:["{HOME}/.local/bin/goose"]},
+        {package:"omp", source:"official", executable:"omp", args:[], extra_packages:["curl","openssl"], installer:{url:"https://omp.sh/install",shell:"sh",args:["--binary"]}, binary_paths:["{HOME}/.local/bin/omp"]},
+        {package:"kimi-code", source:"official", executable:"kimi", args:[], extra_packages:["curl","tar","gzip"], installer:{url:"https://code.kimi.com/kimi-code/install.sh",shell:"bash",args:[]}, binary_paths:["{HOME}/.kimi-code/bin/kimi"]}
+      ])
+      and (.roles.ade.options == [
+        {package:"t3code-bin", source:"aur", executable:"t3code", args:[]},
+        {package:"stably-orca-bin", source:"aur", executable:"stably-orca", args:[]},
+        {package:"paseo-bin", source:"aur", executable:"paseo-desktop", args:[]},
+        {package:"antigravity", source:"aur", executable:"antigravity", args:[]},
+        {package:"opencode-desktop", source:"pacman", executable:"opencode-desktop", args:[]}
       ])
       and all($options[]; .package as $package | $root.package_descriptions[$package] | type == "string" and length > 0)
   )

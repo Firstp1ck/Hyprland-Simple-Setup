@@ -11,7 +11,7 @@ set_role_defaults
 
 bin="$fixture/agent-bin"
 mkdir -p "$bin" "$fixture/run-tmp"
-for command in env readlink tail tar gzip; do
+for command in env readlink tail tar gzip bzip2 unzip openssl; do
   ln -s "$(command -v "$command")" "$bin/$command"
 done
 ln -s /bin/bash "$bin/bash"
@@ -85,6 +85,15 @@ case $url in
   https://claude.ai/install.sh) id=claude-code; executable=claude; destination="$HOME/.local/bin/claude" ;;
   https://chatgpt.com/codex/install.sh) id=codex-cli; executable=codex; destination="$HOME/.local/bin/codex" ;;
   https://cursor.com/install) id=cursor-cli; executable=cursor-agent; destination="$HOME/.local/bin/cursor-agent" ;;
+  https://antigravity.google/cli/install.sh) id=antigravity-cli; executable=agy; destination="$HOME/.local/bin/agy" ;;
+  https://gh.io/copilot-install) id=copilot-cli; executable=copilot; destination="$HOME/.local/bin/copilot" ;;
+  https://ampcode.com/install.sh) id=amp; executable=amp; destination="$HOME/.local/bin/amp" ;;
+  https://app.factory.ai/cli) id=droid; executable=droid; destination="$HOME/.local/bin/droid" ;;
+  https://cli.kiro.dev/install) id=kiro-cli; executable=kiro-cli; destination="$HOME/.local/bin/kiro-cli" ;;
+  https://kilo.ai/cli/install) id=kilo; executable=kilo; destination="$HOME/.kilo/bin/kilo" ;;
+  https://github.com/aaif-goose/goose/releases/download/stable/download_cli.sh) id=goose; executable=goose; destination="$HOME/.local/bin/goose" ;;
+  https://omp.sh/install) id=omp; executable=omp; destination="$HOME/.local/bin/omp" ;;
+  https://code.kimi.com/kimi-code/install.sh) id=kimi-code; executable=kimi; destination="$HOME/.kimi-code/bin/kimi" ;;
   *) exit 90 ;;
 esac
 # The runner invokes this fixture with either sh or bash, regardless of shebang.
@@ -98,10 +107,13 @@ set -eu
   printf '\\nPATH=%s\\n' "\$PATH"
   printf 'NPM_CONFIG_PREFIX=%s\\n' "\${NPM_CONFIG_PREFIX-}"
   printf 'CODEX_NON_INTERACTIVE=%s\\n' "\${CODEX_NON_INTERACTIVE-}"
+  printf 'HOME=%s\\n' "\$HOME"
+  printf 'CONFIGURE=%s\\n' "\${CONFIGURE-}"
+  printf 'KIMI_NO_MODIFY_PATH=%s\\n' "\${KIMI_NO_MODIFY_PATH-}"
   printf 'SUDO_PASSWORD=%s\\n' "\${SUDO_PASSWORD-unset}"
   printf 'OPENAI_API_KEY=%s\\n' "\${OPENAI_API_KEY-unset}"
   printf 'ANTHROPIC_API_KEY=%s\\n' "\${ANTHROPIC_API_KEY-unset}"
-} > "\$HOME/installer-$id.log"
+} > '$HOME/installer-$id.log'
 [ ! -f "\$HOME/nonzero-$id" ] || exit 42
 if [ ! -f "\$HOME/no-executable-$id" ]; then
   /bin/mkdir -p '${destination%/*}'
@@ -146,11 +158,12 @@ reset_agent_state() {
 
 set_role_defaults
 export ROLE_AGENT=pi
-export ROLE_AGENT_PACKAGES='pi opencode claude-code codex-cli cursor-cli'
+all_agents='pi opencode claude-code codex-cli cursor-cli antigravity-cli copilot-cli amp droid kiro-cli kilo goose omp kimi-code'
+export ROLE_AGENT_PACKAGES=$all_agents
 reset_agent_state
 load_role_selections
 prepare_package_selections
-for prerequisite in curl nodejs npm tar gzip; do
+for prerequisite in curl nodejs npm tar gzip bzip2 unzip openssl; do
   [[ " ${SELECTED_PACMAN_LIST[*]} " == *" $prerequisite "* ]]
 done
 [[ " ${SELECTED_PACMAN_LIST[*]} " != *' pi '* ]]
@@ -158,18 +171,34 @@ done
 HSS_RUN_ACTIVE=true
 install_official_agents
 
-[[ $(wc -l < "$HOME/curl.log") -eq 5 ]]
+[[ $(wc -l < "$HOME/curl.log") -eq 14 ]]
 for endpoint in \
   https://pi.dev/install.sh \
   https://opencode.ai/install \
   https://claude.ai/install.sh \
   https://chatgpt.com/codex/install.sh \
-  https://cursor.com/install; do
+  https://cursor.com/install \
+  https://antigravity.google/cli/install.sh \
+  https://gh.io/copilot-install \
+  https://ampcode.com/install.sh \
+  https://app.factory.ai/cli \
+  https://cli.kiro.dev/install \
+  https://kilo.ai/cli/install \
+  https://github.com/aaif-goose/goose/releases/download/stable/download_cli.sh \
+  https://omp.sh/install \
+  https://code.kimi.com/kimi-code/install.sh; do
   grep -Fqx "$endpoint" "$HOME/curl.log"
 done
 grep -Fq 'argv=<--no-modify-path>' "$HOME/installer-opencode.log"
 grep -Fq "NPM_CONFIG_PREFIX=$HOME/.local" "$HOME/installer-pi.log"
 grep -Fq 'CODEX_NON_INTERACTIVE=true' "$HOME/installer-codex-cli.log"
+grep -Fqx "argv=<--dir><$HOME/.local/bin>" "$HOME/installer-antigravity-cli.log"
+grep -Fqx "HOME=$HSS_RUN_TMP_DIR" "$HOME/installer-antigravity-cli.log"
+grep -Fqx 'argv=<--no-modify-path>' "$HOME/installer-kiro-cli.log"
+grep -Fqx 'argv=<--no-modify-path>' "$HOME/installer-kilo.log"
+grep -Fqx 'argv=<--binary>' "$HOME/installer-omp.log"
+grep -Fqx 'CONFIGURE=false' "$HOME/installer-goose.log"
+grep -Fqx 'KIMI_NO_MODIFY_PATH=1' "$HOME/installer-kimi-code.log"
 for log in "$HOME"/installer-*.log; do
   grep -Fq 'SUDO_PASSWORD=unset' "$log"
   grep -Fq 'OPENAI_API_KEY=unset' "$log"
@@ -177,22 +206,24 @@ for log in "$HOME"/installer-*.log; do
 done
 grep -Fq '<--wait>' "$HOME/runner.log"
 grep -Fq '<--kill-after=10s> <600s>' "$HOME/runner.log"
-for id in pi codex-cli; do
+for id in pi codex-cli droid omp; do
   grep -Fq "<$bin/sh> <$HSS_RUN_TMP_DIR/agent-$id." "$HOME/runner.log"
 done
-for id in opencode claude-code cursor-cli; do
+for id in opencode claude-code cursor-cli copilot-cli amp kiro-cli kilo goose kimi-code; do
   grep -Fq "<$bin/bash> <$HSS_RUN_TMP_DIR/agent-$id." "$HOME/runner.log"
 done
+# Its HOME is the run directory, so the stubs write their log there.
+grep -Fq "<$bin/bash> <$HSS_RUN_TMP_DIR/agent-antigravity-cli." "$HSS_RUN_TMP_DIR/runner.log"
 grep -Fq '<url=https://pi.dev/install.sh>' "$HOME/curl-argv.log"
 grep -Fq '<url=https://cursor.com/install>' "$HOME/curl-argv.log"
 grep -Fq "curl <--disable> <--proto> <=https> <--proto-redir> <=https> <--location>" "$HOME/curl-argv.log"
 grep -Fq '<--connect-timeout> <10> <--max-time> <120> <--retry> <2>' "$HOME/curl-argv.log"
-jq -e 'keys == ["claude-code","codex-cli","cursor-cli","opencode","pi"]
+jq -e --arg ids "$all_agents" 'keys == ($ids | split(" ") | sort)
   and all(.[]; startswith("/"))' <<< "$AGENT_EXECUTABLES_JSON" >/dev/null
 generate_roles_json
-jq -e '.roles.agent.package == "pi"
-  and ([.selected.agent[].package] == ["pi","opencode","claude-code","codex-cli","cursor-cli"])
-  and (.agent_executables | keys == ["claude-code","codex-cli","cursor-cli","opencode","pi"])' \
+jq -e --arg ids "$all_agents" '.roles.agent.package == "pi"
+  and ([.selected.agent[].package] == ($ids | split(" ")))
+  and (.agent_executables | keys == ($ids | split(" ") | sort))' \
   "$HOME/.config/hypr/roles.json" >/dev/null
 printf 'ok - all official endpoints, argv, selected prerequisites, isolation, runner bounds, and executable metadata\n'
 
@@ -200,6 +231,20 @@ curl_lines=$(wc -l < "$HOME/curl.log")
 install_official_agents
 [[ $(wc -l < "$HOME/curl.log") -eq curl_lines ]]
 printf 'ok - verified existing executables are reused without download or execution\n'
+
+export ROLE_AGENT=opencode ROLE_AGENT_PACKAGES=opencode
+[[ $(install_official_agents) != *'installed twice'* ]]
+printf '#!/bin/sh\nexit 0\n' > "$bin/opencode"
+chmod 700 "$bin/opencode"
+[[ $(install_official_agents) == *'installed twice'* ]]
+mv "$HOME/.opencode/bin/opencode" "$fixture/opencode-official"
+output=$(install_official_agents)
+[[ $output == *"Reusing existing opencode executable: $bin/opencode"* && $output != *'installed twice'* ]]
+[[ $(wc -l < "$HOME/curl.log") -eq curl_lines ]]
+rm -f "$bin/opencode"
+mv "$fixture/opencode-official" "$HOME/.opencode/bin/opencode"
+export ROLE_AGENT=pi ROLE_AGENT_PACKAGES=$all_agents
+printf 'ok - OpenCode from pacman is reused, and a second copy is reported\n'
 
 mv "$HOME/.local/bin/pi" "$fixture/pi-version-one"
 ln -s "$fixture/pi-version-one" "$HOME/.local/bin/pi"

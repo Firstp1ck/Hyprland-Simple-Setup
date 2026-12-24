@@ -1395,7 +1395,10 @@ fn application_type_description(role: &str) -> &'static str {
             "Searches for and starts apps from a keyboard menu, without opening a terminal first."
         }
         "agent" => {
-            "Installs optional terminal coding agents from approved official scripts. Choose one primary for troubleshooting integration."
+            "Installs optional terminal coding agents from their official scripts. Startup troubleshooting needs Pi, OpenCode, Claude Code, Codex or Cursor as primary."
+        }
+        "ade" => {
+            "Agentic development environments: large desktop apps that run several coding agents side by side."
         }
         _ => "Select the applications used for this desktop role.",
     }
@@ -1590,6 +1593,7 @@ fn draw_role_menu(f: &mut ratatui::Frame, app: &AppState, area: Rect) {
             "agent" => {
                 "Do not install or integrate a coding agent. Existing agent installations are not removed."
             }
+            "ade" => "Do not install one. Existing apps are not removed.",
             "tui_file_manager" => {
                 "Skip TUI file managers; keep the required graphical file manager."
             }
@@ -4762,7 +4766,7 @@ mod tests {
         app.ui_mode = UiMode::Preflight;
         let screen = render_app_screen(&mut app, 120, 24);
         assert_eq!(screen.matches("Applications").count(), 1);
-        assert!(screen.contains("17 groups"));
+        assert!(screen.contains("18 groups"));
         assert!(screen.contains("Start unattended install"));
         for label in [
             "Browser",
@@ -4920,7 +4924,7 @@ esac
             handle_preflight_keys(&mut app, key(KeyCode::Down)).unwrap();
         }
         handle_preflight_keys(&mut app, key(KeyCode::End)).unwrap();
-        assert_eq!(selected_application_role(&app), Some("agent"));
+        assert_eq!(selected_application_role(&app), Some("ade"));
         handle_preflight_keys(&mut app, key(KeyCode::Home)).unwrap();
         assert_eq!(selected_application_role(&app), Some("browser"));
     }
@@ -5070,6 +5074,12 @@ esac
             for (index, role_name) in ROLE_ORDER.into_iter().enumerate() {
                 app.application_cursor = index;
                 let role = &app.package_registry.as_ref().unwrap().roles[role_name];
+                // The agent list is the only one that scrolls at these sizes.
+                let height = if role_name == "agent" {
+                    height + 16
+                } else {
+                    height
+                };
                 let screen = render_choice_screen(&app, width, height, false);
                 assert!(screen.contains(application_type_description(role_name)));
                 if !role.required {
@@ -5106,13 +5116,15 @@ esac
             let packages: Vec<_> = role.options.iter().map(|o| o.package.clone()).collect();
             app.role_cursor = usize::from(optional);
             for package in &packages {
-                let screen = render_choice_screen(&app, 60, 10, false);
-                assert!(screen.contains(package));
-                assert!(
-                    screen.contains(&app.pkg_descs[package]),
-                    "focused description for {package} clipped: {screen}"
-                );
-                assert!(screen.contains("scroll"));
+                for (width, height) in [(60, 10), (80, 24)] {
+                    let screen = render_choice_screen(&app, width, height, false);
+                    assert!(screen.contains(package));
+                    assert!(
+                        screen.contains(&app.pkg_descs[package]),
+                        "focused description for {package} clipped at {width}x{height}: {screen}"
+                    );
+                    assert!(screen.contains("scroll"));
+                }
                 handle_preflight_keys(&mut app, key(KeyCode::Down)).unwrap();
             }
             handle_preflight_keys(&mut app, key(KeyCode::End)).unwrap();

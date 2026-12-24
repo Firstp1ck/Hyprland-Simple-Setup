@@ -4,6 +4,7 @@
 # shellcheck disable=SC2034 # Entries are consumed through generated runtime JSON.
 declare -Ag AGENT_EXECUTABLES=()
 AGENT_EXECUTABLES_JSON='{}'
+AGENT_IDS=(pi opencode claude-code codex-cli cursor-cli antigravity-cli copilot-cli amp droid kiro-cli kilo goose omp kimi-code)
 
 agent_contract() {
     local id=$1
@@ -48,16 +49,93 @@ agent_contract() {
             AGENT_BINARY_PATHS=("$HOME/.local/bin/cursor-agent")
             AGENT_EXTRA_PACKAGES=(curl tar gzip)
             ;;
+        antigravity-cli)
+            AGENT_EXECUTABLE=agy
+            AGENT_INSTALLER_URL=https://antigravity.google/cli/install.sh
+            AGENT_INSTALLER_SHELL=bash
+            AGENT_INSTALLER_ARGS=(--dir "$HOME/.local/bin")
+            AGENT_BINARY_PATHS=("$HOME/.local/bin/agy")
+            AGENT_EXTRA_PACKAGES=(curl tar gzip)
+            ;;
+        copilot-cli)
+            AGENT_EXECUTABLE=copilot
+            AGENT_INSTALLER_URL=https://gh.io/copilot-install
+            AGENT_INSTALLER_SHELL=bash
+            AGENT_INSTALLER_ARGS=()
+            AGENT_BINARY_PATHS=("$HOME/.local/bin/copilot")
+            AGENT_EXTRA_PACKAGES=(curl tar gzip)
+            ;;
+        amp)
+            AGENT_EXECUTABLE=amp
+            AGENT_INSTALLER_URL=https://ampcode.com/install.sh
+            AGENT_INSTALLER_SHELL=bash
+            AGENT_INSTALLER_ARGS=()
+            AGENT_BINARY_PATHS=("$HOME/.local/bin/amp")
+            AGENT_EXTRA_PACKAGES=(curl gzip)
+            ;;
+        droid)
+            AGENT_EXECUTABLE=droid
+            AGENT_INSTALLER_URL=https://app.factory.ai/cli
+            AGENT_INSTALLER_SHELL='sh'
+            AGENT_INSTALLER_ARGS=()
+            AGENT_BINARY_PATHS=("$HOME/.local/bin/droid")
+            AGENT_EXTRA_PACKAGES=(curl)
+            ;;
+        kiro-cli)
+            AGENT_EXECUTABLE=kiro-cli
+            AGENT_INSTALLER_URL=https://cli.kiro.dev/install
+            AGENT_INSTALLER_SHELL=bash
+            AGENT_INSTALLER_ARGS=(--no-modify-path)
+            AGENT_BINARY_PATHS=("$HOME/.local/bin/kiro-cli")
+            AGENT_EXTRA_PACKAGES=(curl unzip)
+            ;;
+        kilo)
+            AGENT_EXECUTABLE=kilo
+            AGENT_INSTALLER_URL=https://kilo.ai/cli/install
+            AGENT_INSTALLER_SHELL=bash
+            AGENT_INSTALLER_ARGS=(--no-modify-path)
+            AGENT_BINARY_PATHS=("$HOME/.kilo/bin/kilo")
+            AGENT_EXTRA_PACKAGES=(curl tar gzip)
+            ;;
+        goose)
+            AGENT_EXECUTABLE=goose
+            AGENT_INSTALLER_URL=https://github.com/aaif-goose/goose/releases/download/stable/download_cli.sh
+            AGENT_INSTALLER_SHELL=bash
+            AGENT_INSTALLER_ARGS=()
+            AGENT_BINARY_PATHS=("$HOME/.local/bin/goose")
+            AGENT_EXTRA_PACKAGES=(curl tar bzip2)
+            ;;
+        omp)
+            AGENT_EXECUTABLE=omp
+            AGENT_INSTALLER_URL=https://omp.sh/install
+            AGENT_INSTALLER_SHELL='sh'
+            AGENT_INSTALLER_ARGS=(--binary)
+            AGENT_BINARY_PATHS=("$HOME/.local/bin/omp")
+            AGENT_EXTRA_PACKAGES=(curl openssl)
+            ;;
+        kimi-code)
+            AGENT_EXECUTABLE=kimi
+            AGENT_INSTALLER_URL=https://code.kimi.com/kimi-code/install.sh
+            AGENT_INSTALLER_SHELL=bash
+            AGENT_INSTALLER_ARGS=()
+            AGENT_BINARY_PATHS=("$HOME/.kimi-code/bin/kimi")
+            AGENT_EXTRA_PACKAGES=(curl tar gzip)
+            ;;
         *) return 1 ;;
     esac
 }
 
-agent_controlled_path() {
+agent_system_path() {
     if [[ ${HSS_TEST_MODE:-0} == 1 && -n ${HSS_AGENT_SYSTEM_PATH:-} ]]; then
-        printf '%s/.local/bin:%s/.opencode/bin:%s' "$HOME" "$HOME" "$HSS_AGENT_SYSTEM_PATH"
+        printf '%s' "$HSS_AGENT_SYSTEM_PATH"
     else
-        printf '%s/.local/bin:%s/.opencode/bin:/usr/local/bin:/usr/bin:/bin' "$HOME" "$HOME"
+        printf '%s' /usr/local/bin:/usr/bin:/bin
     fi
+}
+
+agent_controlled_path() {
+    printf '%s:' "$HOME/.local/bin" "$HOME/.opencode/bin" "$HOME/.kilo/bin" "$HOME/.kimi-code/bin"
+    agent_system_path
 }
 
 agent_find_command() {
@@ -90,15 +168,19 @@ agent_resolve_executable() {
 }
 
 agent_registry_contract_valid() {
-    local id=$1 expected actual args_json extras_json path
-    local -a symbolic_paths=()
+    local id=$1 expected actual args_json extras_json path arg
+    local -a symbolic_paths=() symbolic_args=()
     agent_contract "$id" || return 1
     for path in "${AGENT_BINARY_PATHS[@]}"; do
         symbolic_paths+=("{HOME}${path#"$HOME"}")
     done
     args_json='[]'
     if ((${#AGENT_INSTALLER_ARGS[@]} > 0)); then
-        args_json=$(printf '%s\n' "${AGENT_INSTALLER_ARGS[@]}" | jq -Rsc 'split("\n")[:-1]') || return 1
+        for arg in "${AGENT_INSTALLER_ARGS[@]}"; do
+            [[ $arg != "$HOME"/* ]] || arg="{HOME}${arg#"$HOME"}"
+            symbolic_args+=("$arg")
+        done
+        args_json=$(printf '%s\n' "${symbolic_args[@]}" | jq -Rsc 'split("\n")[:-1]') || return 1
     fi
     extras_json=$(printf '%s\n' "${AGENT_EXTRA_PACKAGES[@]}" | jq -Rsc 'split("\n")[:-1]') || return 1
     expected=$(jq -cn \
@@ -121,16 +203,15 @@ agent_registry_contract_valid() {
 validate_official_agent_registry() {
     local id
     jq -e '
-        (.official_packages | [to_entries[].value[]] | sort)
-          == ["claude-code", "codex-cli", "cursor-cli", "opencode", "pi"]
+        ($ARGS.positional | sort) as $ids
+        | (.official_packages | [to_entries[].value[]] | sort) == $ids
         and (.roles.agent.selection == "multiple")
         and (.roles.agent.required == false)
         and (.roles.agent.default == "pi")
-        and ([.roles.agent.options[].package] | sort)
-          == ["claude-code", "codex-cli", "cursor-cli", "opencode", "pi"]
+        and ([.roles.agent.options[].package] | sort) == $ids
         and all(.roles.agent.options[]; .source == "official")
-    ' "$PACKAGE_REGISTRY" >/dev/null || return 1
-    for id in pi opencode claude-code codex-cli cursor-cli; do
+    ' "$PACKAGE_REGISTRY" --args "${AGENT_IDS[@]}" >/dev/null || return 1
+    for id in "${AGENT_IDS[@]}"; do
         agent_registry_contract_valid "$id" || return 1
     done
 }
@@ -160,8 +241,12 @@ agent_required_commands_available() {
     local -a required=(curl)
     case "$id" in
         pi) required+=(node npm) ;;
-        opencode|codex-cli|cursor-cli) required+=(tar gzip) ;;
-        claude-code) ;;
+        opencode|codex-cli|cursor-cli|antigravity-cli|copilot-cli|kilo|kimi-code) required+=(tar gzip) ;;
+        amp) required+=(gzip) ;;
+        kiro-cli) required+=(unzip) ;;
+        goose) required+=(tar bzip2) ;;
+        omp) required+=(openssl) ;;
+        claude-code|droid) ;;
         *) return 1 ;;
     esac
     for program in "${required[@]}"; do
@@ -221,8 +306,16 @@ agent_run_installer() {
         TMPDIR="$HSS_RUN_TMP_DIR"
         NO_COLOR=1
     )
-    [[ $AGENT_ID != pi ]] || child_env+=(NPM_CONFIG_PREFIX="$HOME/.local")
-    [[ $AGENT_ID != codex-cli ]] || child_env+=(CODEX_NON_INTERACTIVE=true)
+    case "$AGENT_ID" in
+        pi) child_env+=(NPM_CONFIG_PREFIX="$HOME/.local") ;;
+        codex-cli) child_env+=(CODEX_NON_INTERACTIVE=true) ;;
+        # The script ends with "agy install", which appends PATH lines to every shell
+        # profile in HOME, also through stow links, and has no option to skip that.
+        # An empty HOME keeps the profiles unchanged; --dir still installs for the user.
+        antigravity-cli) child_env+=(HOME="$HSS_RUN_TMP_DIR") ;;
+        goose) child_env+=(CONFIGURE=false) ;;
+        kimi-code) child_env+=(KIMI_NO_MODIFY_PATH=1) ;;
+    esac
 
     "$env_cmd" -i "${child_env[@]}" \
         "$setsid" --wait "$timeout" --kill-after=10s 600s \
@@ -233,7 +326,12 @@ agent_run_installer() {
 }
 
 agent_record_executable() {
-    local id=$1 path=$2
+    local id=$1 path=$2 system_opencode
+    # OpenCode Desktop depends on the pacman package, so both copies can exist.
+    if [[ $id == opencode && $path == "$HOME"/* ]] \
+        && system_opencode=$(PATH=$(agent_system_path) command -v -- opencode 2>/dev/null); then
+        print_warning "OpenCode is installed twice: terminals use $path, OpenCode Desktop uses $system_opencode. Delete $path to use the second one everywhere."
+    fi
     AGENT_EXECUTABLES[$id]=$path
     AGENT_EXECUTABLES_JSON=$(jq -cn \
         --argjson current "$AGENT_EXECUTABLES_JSON" --arg id "$id" --arg path "$path" \

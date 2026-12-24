@@ -5,7 +5,7 @@ use std::path::Path;
 use anyhow::{Context, Result, bail};
 use serde::Deserialize;
 
-pub const ROLE_ORDER: [&str; 17] = [
+pub const ROLE_ORDER: [&str; 18] = [
     "browser",
     "shell",
     "terminal",
@@ -23,6 +23,7 @@ pub const ROLE_ORDER: [&str; 17] = [
     "audio",
     "launcher",
     "agent",
+    "ade",
 ];
 
 const REQUIRED_ROLE_PACKAGE_EXCEPTIONS: [&str; 1] = ["networkmanager"];
@@ -657,7 +658,7 @@ fn validate_option(role_name: &str, option: &RoleOption) -> Result<()> {
             )?;
         }
         "multiplexer" | "file_manager" | "tui_file_manager" | "notifications" | "bar" | "dock"
-        | "calendar" | "bluetooth" | "network" | "audio" => reject_fields(
+        | "calendar" | "bluetooth" | "network" | "audio" | "ade" => reject_fields(
             option,
             &["class", "shell_path", "editor_bin", "desktop_file", "dmenu"],
         )?,
@@ -779,6 +780,78 @@ fn expected_agent_contract(
             vec!["{HOME}/.local/bin/cursor-agent"],
             vec!["curl", "tar", "gzip"],
         )),
+        "antigravity-cli" => Some((
+            "agy",
+            "https://antigravity.google/cli/install.sh",
+            "bash",
+            vec!["--dir", "{HOME}/.local/bin"],
+            vec!["{HOME}/.local/bin/agy"],
+            vec!["curl", "tar", "gzip"],
+        )),
+        "copilot-cli" => Some((
+            "copilot",
+            "https://gh.io/copilot-install",
+            "bash",
+            vec![],
+            vec!["{HOME}/.local/bin/copilot"],
+            vec!["curl", "tar", "gzip"],
+        )),
+        "amp" => Some((
+            "amp",
+            "https://ampcode.com/install.sh",
+            "bash",
+            vec![],
+            vec!["{HOME}/.local/bin/amp"],
+            vec!["curl", "gzip"],
+        )),
+        "droid" => Some((
+            "droid",
+            "https://app.factory.ai/cli",
+            "sh",
+            vec![],
+            vec!["{HOME}/.local/bin/droid"],
+            vec!["curl"],
+        )),
+        "kiro-cli" => Some((
+            "kiro-cli",
+            "https://cli.kiro.dev/install",
+            "bash",
+            vec!["--no-modify-path"],
+            vec!["{HOME}/.local/bin/kiro-cli"],
+            vec!["curl", "unzip"],
+        )),
+        "kilo" => Some((
+            "kilo",
+            "https://kilo.ai/cli/install",
+            "bash",
+            vec!["--no-modify-path"],
+            vec!["{HOME}/.kilo/bin/kilo"],
+            vec!["curl", "tar", "gzip"],
+        )),
+        "goose" => Some((
+            "goose",
+            "https://github.com/aaif-goose/goose/releases/download/stable/download_cli.sh",
+            "bash",
+            vec![],
+            vec!["{HOME}/.local/bin/goose"],
+            vec!["curl", "tar", "bzip2"],
+        )),
+        "omp" => Some((
+            "omp",
+            "https://omp.sh/install",
+            "sh",
+            vec!["--binary"],
+            vec!["{HOME}/.local/bin/omp"],
+            vec!["curl", "openssl"],
+        )),
+        "kimi-code" => Some((
+            "kimi",
+            "https://code.kimi.com/kimi-code/install.sh",
+            "bash",
+            vec![],
+            vec!["{HOME}/.kimi-code/bin/kimi"],
+            vec!["curl", "tar", "gzip"],
+        )),
         _ => None,
     }
 }
@@ -889,7 +962,7 @@ mod tests {
                 .into_iter()
                 .filter(|role| registry.roles[*role].selection == SelectionKind::Multiple)
                 .count(),
-            8
+            9
         );
         assert_eq!(
             ROLE_ORDER
@@ -904,7 +977,7 @@ mod tests {
                 .values()
                 .map(|role| role.options.len())
                 .sum::<usize>(),
-            73
+            87
         );
     }
 

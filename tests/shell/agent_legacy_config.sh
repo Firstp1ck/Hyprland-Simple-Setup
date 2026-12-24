@@ -53,7 +53,7 @@ for root in sources sources_example; do
     [[ $(grep -Fc 'hss-role:agent-path' "$directory/environment_variables.conf") -eq 1 ]]
     # Hyprland expands these variables, not the test shell.
     # shellcheck disable=SC2016
-    grep -Fqx 'env = PATH,$HOME/.local/bin:$HOME/.opencode/bin:$PATH # hss-role:agent-path' "$directory/environment_variables.conf"
+    grep -Fqx 'env = PATH,$HOME/.local/bin:$HOME/.opencode/bin:$HOME/.kilo/bin:$HOME/.kimi-code/bin:$PATH # hss-role:agent-path' "$directory/environment_variables.conf"
     grep -Fqx 'env = USER_SETTING,keep-me' "$directory/environment_variables.conf"
 done
 printf 'ok - exact legacy numlock commands migrate while custom near-matches and PATH settings are preserved\n'

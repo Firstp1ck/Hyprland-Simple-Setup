@@ -6,7 +6,7 @@ Numlock, wallpaper, and optional Dolphin setup publish markers beneath the curre
 
 ## Troubleshoot action
 
-When startup fails, the notification offers **Troubleshoot with _agent_** only if the configured primary coding agent is usable. `None`, missing legacy agent metadata, or a missing executable still produces the ordinary failure notification and makes no agent call.
+When startup fails, the notification offers **Troubleshoot with _agent_** only if the configured primary coding agent is usable. Pi, OpenCode, Claude Code, Codex CLI, and Cursor CLI are supported; other primary agents, `None`, missing legacy agent metadata, or a missing executable still produces the ordinary failure notification and makes no agent call.
 
 Nothing is sent to an agent until the user clicks the action. The helper freezes a bounded tail of the supplied log before it detaches, strips terminal controls, and performs best-effort redaction of obvious credentials. It rejects symlinks, non-regular files, files owned by another user, and credential-like paths. Incident directories use mode `0700`, files use `0600`, and notification listeners expire after 24 hours. Count/age pruning runs when another incident is published; it is not a scheduled purge. An unconsumed or uncertain handoff can therefore remain on disk until the next publication/cleanup. Expired snapshots cannot launch an agent.
 

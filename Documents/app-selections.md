@@ -1,10 +1,10 @@
 # Application selections
 
-The setup UI manages 17 independent application roles. Browser, shell, terminal, multiplexer, TUI file manager, TUI editor, GUI editor, and coding agents may contain multiple installed choices; each nonempty role has one primary choice used by shortcuts and integrations. The required multiplexer role defaults to Herdr and also offers tmux and Zellij. File manager, notifications, bar, calendar, Bluetooth, network, audio, launcher, and dock are single-choice roles. TUI file manager, GUI editor, dock, and coding agents may be set to **None**.
+The setup UI manages 18 independent application roles. Browser, shell, terminal, multiplexer, TUI file manager, TUI editor, GUI editor, coding agents, and ADE desktop apps may contain multiple installed choices; each nonempty role has one primary choice used by shortcuts and integrations. The required multiplexer role defaults to Herdr and also offers tmux and Zellij. File manager, notifications, bar, calendar, Bluetooth, network, audio, launcher, and dock are single-choice roles. TUI file manager, GUI editor, dock, coding agents, and ADE desktop apps may be set to **None**.
 
 ## TUI controls
 
-Open **Applications** with Enter from the main preflight window. The submenu lists all 17 groups and their current selections, with a short explanation of the highlighted app type below the list. Use Up/Down to choose a group, then Enter to open its package chooser.
+Open **Applications** with Enter from the main preflight window. The submenu lists all 18 groups and their current selections, with a short explanation of the highlighted app type below the list. Use Up/Down to choose a group, then Enter to open its package chooser.
 
 The package chooser has two columns: app names on the left and wrapped descriptions on the right. The app-type explanation is in its own titled frame above the choices, separated by a blank row. Names retain selection markers, package sources and TUI labels. Row heights accommodate wrapping in either column, including optional None. The chooser grows to fit all entries when space permits; very short windows prioritize the focused row over the description panel. On smaller terminals, Up/Down scrolls the choices; Home/End jumps to the first/last choice and Page Up/Down moves five choices. The position indicator shows where you are in the list.
 
@@ -33,6 +33,8 @@ ROLE_DOCK= \
 ROLE_DOCK_PACKAGES= \
 ROLE_AGENT= \
 ROLE_AGENT_PACKAGES= \
+ROLE_ADE=t3code-bin \
+ROLE_ADE_PACKAGES='t3code-bin opencode-desktop' \
 ./setup.sh
 ```
 
@@ -66,6 +68,22 @@ Konsole uses fixed `hss-*` tab titles and separate processes for role windows, s
 When Waybar is selected, its role action updates preserve JSONC comments, unrelated settings, and trailing-comma syntax. Selecting another bar leaves the Waybar configuration unchanged. Toggling an nwg-panel bar sends its configured real-time signal to hide or show only the bar, without stopping the shared dock.
 
 Changing a selection and rerunning setup rewrites the generated metadata and role-managed lines atomically. Zellij's Alacritty workspace example is enabled only when Alacritty and primary Zellij are selected; Kitty keeps its existing dashboard session independently of the multiplexer choice. Multiplexers remain on-demand applications and are not startup-health processes. Rerunning setup does not uninstall previously installed alternatives. Coding-agent choices use the fixed official installer contract described in [Coding agents](agents.md); None disables agent integration without uninstalling an existing CLI. NetworkManager, BlueZ, and BlueZ utilities remain installed as required backends regardless of UI choice.
+
+## ADE desktop apps
+
+The optional `ade` role installs agentic development environments: desktop apps that run several coding agents side by side. It accepts any combination and defaults to None, because each app takes 180 to 900 MB.
+
+| Choice | Package | Source | Command |
+| --- | --- | --- | --- |
+| T3 Code | `t3code-bin` | AUR | `t3code` |
+| Orca (Stably AI) | `stably-orca-bin` | AUR | `stably-orca` |
+| Paseo | `paseo-bin` | AUR | `paseo-desktop` |
+| Antigravity 2.0 | `antigravity` | AUR | `antigravity` |
+| OpenCode Desktop | `opencode-desktop` | pacman | `opencode-desktop` |
+
+The pacman package `orca` is the GNOME screen reader, not this Orca. `paseo` is Paseo's command-line tool; `paseo-desktop` opens the app. All five run as native Wayland apps without extra arguments. Open them from the app launcher, or open the primary one with `~/.config/hypr/scripts/role_exec.sh ade`. Setup does not autostart them, sign in, or install the agents they control.
+
+OpenCode Desktop depends on the pacman package `opencode`. If the OpenCode agent is selected too, setup reuses that command instead of running the official installer. If an earlier copy exists in `~/.opencode/bin`, terminals keep using it and setup reports that OpenCode is installed twice.
 
 ## Startup errors
 

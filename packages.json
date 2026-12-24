@@ -201,7 +201,10 @@
       "nodejs",
       "npm",
       "tar",
-      "gzip"
+      "gzip",
+      "bzip2",
+      "unzip",
+      "openssl"
     ],
     "gui_tools": [
       "zed",
@@ -210,6 +213,9 @@
       "korganizer",
       "calcurse",
       "khal"
+    ],
+    "agent_desktop_apps": [
+      "opencode-desktop"
     ]
   },
   "aur_packages": {
@@ -244,6 +250,12 @@
       "ncpamixer",
       "tofi",
       "herdr-bin"
+    ],
+    "agent_desktop_apps": [
+      "t3code-bin",
+      "stably-orca-bin",
+      "paseo-bin",
+      "antigravity"
     ]
   },
   "package_descriptions": {
@@ -454,7 +466,24 @@
     "opencode": "Terminal coding agent with multiple provider integrations and a local client/server architecture.",
     "claude-code": "Anthropic terminal coding agent for repository exploration, editing and development workflows.",
     "codex-cli": "OpenAI terminal coding agent with interactive workflows and configurable sandbox modes.",
-    "cursor-cli": "Cursor terminal coding agent for codebase questions and changes; account authentication is completed manually."
+    "cursor-cli": "Cursor terminal coding agent for codebase questions and changes; account authentication is completed manually.",
+    "bzip2": "Bzip2 decompressor required by the official Goose installer, which downloads a tar.bz2 archive.",
+    "unzip": "Zip extractor required by the official Kiro CLI installer, which downloads a zip archive.",
+    "openssl": "Cryptography tools used by the official omp installer to verify its download.",
+    "antigravity-cli": "Google's terminal agent, started with agy; shares its agents with the Antigravity app.",
+    "copilot-cli": "GitHub Copilot's coding agent for the terminal; needs a Copilot plan.",
+    "amp": "Terminal coding agent that can also run in the cloud and be shared with a team.",
+    "droid": "Factory's terminal agent for coding, testing and deployment tasks.",
+    "kiro-cli": "AWS agent for the terminal, with multi-step workflows and headless runs.",
+    "kilo": "Open-source terminal agent with access to several hundred models.",
+    "goose": "Open-source, extensible terminal agent that works with any model provider.",
+    "omp": "Terminal agent based on Pi, with subagents, a plan mode and code intelligence.",
+    "kimi-code": "Moonshot AI's terminal coding agent, started with kimi.",
+    "t3code-bin": "T3 Code manages Codex, Claude Code and other installed agents in one window.",
+    "stably-orca-bin": "Orca runs agents in parallel in separate Git worktrees; not the GNOME screen reader.",
+    "paseo-bin": "Paseo runs many agents in parallel, with an editor, terminals, diffs and a browser.",
+    "antigravity": "Google Antigravity 2.0 runs several agents at once; the Antigravity IDE is a separate app.",
+    "opencode-desktop": "Desktop app of OpenCode; also installs its terminal command from the Arch repositories."
   },
   "required": {
     "pacman": [
@@ -1258,6 +1287,219 @@
           "binary_paths": [
             "{HOME}/.local/bin/cursor-agent"
           ]
+        },
+        {
+          "package": "antigravity-cli",
+          "source": "official",
+          "executable": "agy",
+          "args": [],
+          "extra_packages": [
+            "curl",
+            "tar",
+            "gzip"
+          ],
+          "installer": {
+            "url": "https://antigravity.google/cli/install.sh",
+            "shell": "bash",
+            "args": [
+              "--dir",
+              "{HOME}/.local/bin"
+            ]
+          },
+          "binary_paths": [
+            "{HOME}/.local/bin/agy"
+          ]
+        },
+        {
+          "package": "copilot-cli",
+          "source": "official",
+          "executable": "copilot",
+          "args": [],
+          "extra_packages": [
+            "curl",
+            "tar",
+            "gzip"
+          ],
+          "installer": {
+            "url": "https://gh.io/copilot-install",
+            "shell": "bash",
+            "args": []
+          },
+          "binary_paths": [
+            "{HOME}/.local/bin/copilot"
+          ]
+        },
+        {
+          "package": "amp",
+          "source": "official",
+          "executable": "amp",
+          "args": [],
+          "extra_packages": [
+            "curl",
+            "gzip"
+          ],
+          "installer": {
+            "url": "https://ampcode.com/install.sh",
+            "shell": "bash",
+            "args": []
+          },
+          "binary_paths": [
+            "{HOME}/.local/bin/amp"
+          ]
+        },
+        {
+          "package": "droid",
+          "source": "official",
+          "executable": "droid",
+          "args": [],
+          "extra_packages": [
+            "curl"
+          ],
+          "installer": {
+            "url": "https://app.factory.ai/cli",
+            "shell": "sh",
+            "args": []
+          },
+          "binary_paths": [
+            "{HOME}/.local/bin/droid"
+          ]
+        },
+        {
+          "package": "kiro-cli",
+          "source": "official",
+          "executable": "kiro-cli",
+          "args": [],
+          "extra_packages": [
+            "curl",
+            "unzip"
+          ],
+          "installer": {
+            "url": "https://cli.kiro.dev/install",
+            "shell": "bash",
+            "args": [
+              "--no-modify-path"
+            ]
+          },
+          "binary_paths": [
+            "{HOME}/.local/bin/kiro-cli"
+          ]
+        },
+        {
+          "package": "kilo",
+          "source": "official",
+          "executable": "kilo",
+          "args": [],
+          "extra_packages": [
+            "curl",
+            "tar",
+            "gzip"
+          ],
+          "installer": {
+            "url": "https://kilo.ai/cli/install",
+            "shell": "bash",
+            "args": [
+              "--no-modify-path"
+            ]
+          },
+          "binary_paths": [
+            "{HOME}/.kilo/bin/kilo"
+          ]
+        },
+        {
+          "package": "goose",
+          "source": "official",
+          "executable": "goose",
+          "args": [],
+          "extra_packages": [
+            "curl",
+            "tar",
+            "bzip2"
+          ],
+          "installer": {
+            "url": "https://github.com/aaif-goose/goose/releases/download/stable/download_cli.sh",
+            "shell": "bash",
+            "args": []
+          },
+          "binary_paths": [
+            "{HOME}/.local/bin/goose"
+          ]
+        },
+        {
+          "package": "omp",
+          "source": "official",
+          "executable": "omp",
+          "args": [],
+          "extra_packages": [
+            "curl",
+            "openssl"
+          ],
+          "installer": {
+            "url": "https://omp.sh/install",
+            "shell": "sh",
+            "args": [
+              "--binary"
+            ]
+          },
+          "binary_paths": [
+            "{HOME}/.local/bin/omp"
+          ]
+        },
+        {
+          "package": "kimi-code",
+          "source": "official",
+          "executable": "kimi",
+          "args": [],
+          "extra_packages": [
+            "curl",
+            "tar",
+            "gzip"
+          ],
+          "installer": {
+            "url": "https://code.kimi.com/kimi-code/install.sh",
+            "shell": "bash",
+            "args": []
+          },
+          "binary_paths": [
+            "{HOME}/.kimi-code/bin/kimi"
+          ]
+        }
+      ]
+    },
+    "ade": {
+      "label": "ADE desktop apps",
+      "selection": "multiple",
+      "required": false,
+      "default": null,
+      "options": [
+        {
+          "package": "t3code-bin",
+          "source": "aur",
+          "executable": "t3code",
+          "args": []
+        },
+        {
+          "package": "stably-orca-bin",
+          "source": "aur",
+          "executable": "stably-orca",
+          "args": []
+        },
+        {
+          "package": "paseo-bin",
+          "source": "aur",
+          "executable": "paseo-desktop",
+          "args": []
+        },
+        {
+          "package": "antigravity",
+          "source": "aur",
+          "executable": "antigravity",
+          "args": []
+        },
+        {
+          "package": "opencode-desktop",
+          "source": "pacman",
+          "executable": "opencode-desktop",
+          "args": []
         }
       ]
     }
@@ -1268,7 +1510,16 @@
       "opencode",
       "claude-code",
       "codex-cli",
-      "cursor-cli"
+      "cursor-cli",
+      "antigravity-cli",
+      "copilot-cli",
+      "amp",
+      "droid",
+      "kiro-cli",
+      "kilo",
+      "goose",
+      "omp",
+      "kimi-code"
     ]
   }
 }

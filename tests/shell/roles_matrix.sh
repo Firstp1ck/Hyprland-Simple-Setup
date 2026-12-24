@@ -299,7 +299,7 @@ assert_common_consumers() {
   assert_contains 'roles.json' "$HOME/dotfiles/.config/waybar/scripts/weather.sh" 'weather uses role metadata'
   assert_contains '.roles.browser.executable' "$HOME/dotfiles/.config/waybar/scripts/weather.sh" 'weather resolves selected browser'
 
-  jq -e '.schema_version == 2 and (.roles | length == 17) and (.selected | length == 17)
+  jq -e '.schema_version == 2 and (.roles | length == 18) and (.selected | length == 18)
     and (.agent_executables | type == "object")' "$roles_file" >/dev/null
 }
 
@@ -374,7 +374,7 @@ assert_role_consumers() {
       command_json=$(jq -nr --arg helper "$HOME/.config/hypr/scripts/term_exec.sh" --arg executable "$executable" '[$helper, "--", $executable] | @sh | @json')
       assert_line "    multiplex = $command_json," "$app_variables" 'Lua multiplexer shortcut command'
       ;;
-    tui_file_manager|notifications|bar|dock|calendar|bluetooth|network|audio)
+    tui_file_manager|notifications|bar|dock|calendar|bluetooth|network|audio|ade)
       :
       ;;
     *) fail "unknown role in matrix: $role" ;;
@@ -416,5 +416,5 @@ while IFS=$'\t' read -r role package; do
   fixture=""
 done < <(jq -r '.roles | to_entries[] | .key as $role | .value.options[] | [$role, .package] | @tsv' "$repo_root/packages.json")
 
-[[ $count -eq 73 ]] || fail "expected 73 role cases, got $count"
-printf 'ok - 73 role options passed metadata and behavioral assertions\n'
+[[ $count -eq 87 ]] || fail "expected 87 role cases, got $count"
+printf 'ok - 87 role options passed metadata and behavioral assertions\n'
