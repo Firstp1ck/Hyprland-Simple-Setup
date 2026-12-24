@@ -3278,7 +3278,10 @@ set_sddm_wallpaper() {
     fi
     # A dry run may come before Hyprland is installed.
     if [ ! -f "$HYPRLAND_WALLPAPER" ] && ! is_dry_run; then
-        print_message "$HYPRLAND_WALLPAPER not found. Keeping the login theme's own background."
+        [ -e "$override" ] && [ -f "$SDDM_THEME_DIR/$picture" ] && return 0
+        print_message "$HYPRLAND_WALLPAPER not found. Using the login theme's own background."
+        # Only an earlier setup's own file gets here, and its picture is gone.
+        [ ! -e "$override" ] || execute_command "sudo rm -f '$override'" "Stop using the missing wallpaper"
         return 1
     fi
     # The settings file is written last, so without it the picture may be incomplete.
@@ -3293,16 +3296,23 @@ set_sddm_wallpaper() {
     fi
     make_tmp tmp sddm-theme.XXXXXX || return 1
     printf '%s\n' "$content" > "$tmp"
-    execute_command "sudo install -m644 '$tmp' '$override'" "Use the Hyprland wallpaper on the login screen"
+    # An interrupted copy must not look like the user's own settings on the next run.
+    execute_command "sudo install -m644 '$tmp' '$override.new' && sudo mv -f '$override.new' '$override'" \
+        "Use the Hyprland wallpaper on the login screen"
+}
+
+sddm_theme_complete() {
+    [ -f "$1/metadata.desktop" ] && [ -f "$1/Main.qml" ]
 }
 
 clone_sddm_theme() {
-    if [ -d "$1" ]; then
+    if sddm_theme_complete "$1"; then
         print_message "SDDM theme already exists in Downloads directory, skipping clone."
         return 0
     fi
     print_message "Cloning SDDM Eucalyptus Drop theme..."
-    execute_command "git clone https://gitlab.com/Matt.Jolly/sddm-eucalyptus-drop.git '$1'" "Clone SDDM theme"
+    # With Git LFS set up for the user, a clone would download all pictures.
+    execute_command "GIT_LFS_SKIP_SMUDGE=1 git clone https://gitlab.com/Matt.Jolly/sddm-eucalyptus-drop.git '$1'" "Clone SDDM theme"
 }
 
 configure_sddm_theme() {
@@ -3328,7 +3338,7 @@ configure_sddm_theme() {
     fi
 
     local clone_dir="$downloads_dir/eucalyptus-drop"
-    if [ -d "$SDDM_THEME_DIR" ]; then
+    if sddm_theme_complete "$SDDM_THEME_DIR"; then
         print_message "SDDM theme already exists in themes directory, skipping copy."
     else
         if ! clone_sddm_theme "$clone_dir"; then
@@ -3337,7 +3347,15 @@ configure_sddm_theme() {
             return 1
         fi
         print_message "Installing SDDM theme..."
-        if ! execute_command "sudo cp -r '$clone_dir' '$SDDM_THEME_DIR'"; then
+        # An interrupted copy keeps the temporary name, so the next run starts over.
+        local install_command="sudo rm -rf '$SDDM_THEME_DIR.new' && sudo cp -r '$clone_dir' '$SDDM_THEME_DIR.new'"
+        if [ -d "$SDDM_THEME_DIR" ]; then
+            local incomplete_theme
+            incomplete_theme="$SDDM_THEME_DIR.incomplete.$(date +%Y%m%d_%H%M%S)"
+            print_warning "The installed SDDM theme is incomplete. Moving it to $incomplete_theme."
+            install_command+=" && sudo mv -T '$SDDM_THEME_DIR' '$incomplete_theme'"
+        fi
+        if ! execute_command "$install_command && sudo mv -T '$SDDM_THEME_DIR.new' '$SDDM_THEME_DIR'"; then
             print_error "Failed to copy SDDM theme to themes directory."
             track_config_status "SDDM Theme Setup" "$CROSS_MARK"
             return 1

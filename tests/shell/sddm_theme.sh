@@ -13,6 +13,7 @@ cat > "$fixture/bin/git" <<'STUB'
 #!/usr/bin/env bash
 if [[ $1 == clone ]]; then
   echo clone >> "$GIT_LOG"
+  [[ ${GIT_LFS_SKIP_SMUDGE:-0} == 1 ]] || echo smudge >> "$GIT_LOG"
   cp -r "$CLONE_SOURCE" "$3"
   exit
 fi
@@ -69,6 +70,7 @@ printf 'ok - theme pictures are downloaded when needed\n'
 ### Hyprland wallpaper as the login background
 reset_theme
 printf '[General]\nBackground="Backgrounds/a.jpg"\n' > "$theme/theme.conf"
+touch "$theme/metadata.desktop" "$theme/Main.qml"
 export CLONE_SOURCE="$theme" HSS_TEST_ETC_ROOT="$fixture/etc"
 installed="$fixture/themes/eucalyptus-drop"
 wallpaper="$fixture/hypr/wall0.png"
@@ -122,6 +124,27 @@ printf 'wall' > "$installed/Backgrounds/wall0.png"
 configure
 expect_wallpaper "existing theme"
 printf 'ok - the Hyprland wallpaper becomes the login background\n'
+
+# An interrupted copy is replaced, and its content is kept aside.
+rm -- "$installed/metadata.desktop"
+printf 'mine\n' > "$installed/note"
+mkdir "$installed.new"
+configure
+expect_wallpaper "incomplete theme"
+[[ -f $installed/metadata.desktop && ! -e $installed/note && ! -e $installed.new ]] || fail "incomplete theme kept"
+[[ $(cat "$installed".incomplete.*/note) == mine ]] || fail "incomplete theme deleted"
+printf 'ok - an incomplete theme is installed again\n'
+
+# Hyprland's picture is gone, but the theme still has its copy.
+mv "$wallpaper" "$wallpaper.away"
+configure
+[[ $(<"$installed/theme.conf.user") == "$settings" ]] || fail "copied wallpaper no longer used"
+rm -- "$installed/Backgrounds/wall0.png"
+configure
+[[ ! -e $installed/theme.conf.user ]] || fail "missing picture still selected"
+[[ $(<"$installed/Backgrounds/a.jpg") == image ]] || fail "no background after the wallpaper was removed"
+mv "$wallpaper.away" "$wallpaper"
+printf 'ok - a removed wallpaper gives way to the theme background\n'
 
 printf '[General]\nBackground="mine.png"\n' > "$installed/theme.conf.user"
 configure
