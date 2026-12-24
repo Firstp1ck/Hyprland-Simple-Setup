@@ -29,7 +29,7 @@
       "nwg-panel",
       "nwg-dock-hyprland"
     ],
-    "desktop_evnironment": [
+    "desktop_environment": [
       "alacritty",
       "dolphin",
       "thunar",
