@@ -10,7 +10,7 @@ set_role_defaults
 (
     # shellcheck source=setup.sh
     source "$repo_root/setup.sh"
-    hss_init_run 'Waybar AppImage fixture'
+    hss_init_run 'Quickshell AppImage fixture'
     app_dir="$HOME/.local/share/hyprland-simple-setup/appimages"
     config="$HOME/.config/waybar/config.jsonc"
 
@@ -25,7 +25,11 @@ set_role_defaults
             https://github.com/Firstp1ck/*/releases/download/*/*-x86_64.AppImage)
                 while [[ $# -gt 1 && $1 != --output ]]; do shift; done
                 printf '%s\n' "$url" >> "$fixture/downloads"
-                cp -- "$fixture/asset" "$2"
+                if [[ $url == */quickshell-launcher/* ]]; then
+                    cp -- "$fixture/launcher-asset" "$2"
+                else
+                    cp -- "$fixture/asset" "$2"
+                fi
                 ;;
             *) return 22 ;;
         esac
@@ -45,12 +49,12 @@ set_role_defaults
 
     uname() { printf '%s\n' x86_64; }
     ROLE_BAR=ironbar
-    install_waybar_appimages
+    install_quickshell_appimages
     [[ ! -e $fixture/requests ]]
     ROLE_BAR=waybar
 
     DRY_RUN=true
-    install_waybar_appimages
+    install_quickshell_appimages
     [[ ${#DRY_RUN_OPERATIONS[@]} == 3 && ! -e $app_dir && ! -e $fixture/requests ]]
     DRY_RUN=false
 
@@ -59,28 +63,28 @@ set_role_defaults
     for repo in hyprland-keybindings quickshell-music quickshell-calendar; do
         release_fixture "$repo" fixture-v1 "sha256:$digest"
     done
-    install_waybar_appimages
+    install_quickshell_appimages
     for app in calendar music keybindings; do
         [[ -x $app_dir/$app.AppImage ]]
         cmp "$fixture/asset" "$app_dir/$app.AppImage"
     done
-    install_waybar_appimages
+    install_quickshell_appimages
     [[ $(wc -l < "$fixture/downloads") == 3 ]]
     [[ $(grep -c '/releases/latest$' "$fixture/requests") == 6 ]]
 
     printf '# changed in fixture-v2\n' >> "$fixture/asset"
     new_digest=$(hss_sha256 "$fixture/asset")
     release_fixture quickshell-music fixture-v2 "sha256:$new_digest"
-    install_waybar_appimages
+    install_quickshell_appimages
     [[ $(wc -l < "$fixture/downloads") == 4 ]]
     grep -q '/fixture-v2/' "$fixture/downloads"
     cmp "$fixture/asset" "$app_dir/music.AppImage"
 
     release_fixture quickshell-music fixture-v3 ""
-    ! install_waybar_appimage music quickshell-music || exit 1
+    ! install_quickshell_appimage music quickshell-music || exit 1
     [[ $(wc -l < "$fixture/downloads") == 4 ]]
     release_fixture quickshell-music fixture-v3 "sha256:$digest"
-    ! install_waybar_appimage music quickshell-music || exit 1
+    ! install_quickshell_appimage music quickshell-music || exit 1
     [[ $(hss_sha256 "$app_dir/music.AppImage") == "$new_digest" ]]
 
     update_waybar_role_config "$config"
@@ -150,7 +154,69 @@ MUSIC
     [[ $(env -u QT_QUICK_BACKEND "$launcher" music) == software ]]
     [[ $(QT_QUICK_BACKEND=rhi "$launcher" music) == rhi ]]
     [[ $(env -u QT_QUICK_BACKEND "$launcher" music --control toggle) == unset ]]
+
+    rm -- "$app_dir/calendar.AppImage"
+    cat > "$fixture/bin/notify-send" <<'NOTIFY'
+#!/usr/bin/env bash
+printf '%s\n' "$@" > "$NOTIFY_LOG"
+NOTIFY
+    chmod +x "$fixture/bin/notify-send"
+    roles_file="$fixture/calendar-roles.json"
+    printf '{"roles":{"calendar":{"package":"quickshell-calendar"}}}\n' > "$roles_file"
+    status=0
+    PATH="$fixture/bin:$PATH" HSS_ROLES_FILE="$roles_file" NOTIFY_LOG="$fixture/notification" \
+        timeout 10 "$launcher" calendar 2>/dev/null || status=$?
+    [[ $status == 127 ]]
+    grep -q 'Rerun setup' "$fixture/notification"
+
+    # The calendar and launcher roles install their apps without Waybar.
+    ROLE_BAR=ironbar
+    ROLE_CALENDAR=quickshell-calendar
+    ROLE_LAUNCHER=quickshell-launcher
+    : > "$fixture/requests"
+    DRY_RUN=true
+    DRY_RUN_OPERATIONS=()
+    install_quickshell_appimages
+    [[ ${#DRY_RUN_OPERATIONS[@]} == 3 && ! -s $fixture/requests && ! -e $app_dir/launcher.AppImage ]]
+    DRY_RUN=false
+
+    write_launcher_asset() {
+        local version=$1
+        cat > "$fixture/launcher-asset" <<LAUNCHER
+#!/usr/bin/env bash
+if [[ \${1:-} == --appimage-extract-and-run ]]; then shift; fi
+case "\${1:-}" in
+    --version) printf '%s\n' "$version" ;;
+    --install)
+        printf '%s\n' "$version" >> "$fixture/installs"
+        [[ ! -e $fixture/fail-install ]] || exit 1
+        mkdir -p "\$HOME/.local/bin"
+        printf '#!/bin/sh\necho %s\n' "$version" > "\$HOME/.local/bin/quickshell-launcher"
+        chmod +x "\$HOME/.local/bin/quickshell-launcher"
+        ;;
+    *) exit 2 ;;
+esac
+LAUNCHER
+        release_fixture quickshell-launcher "v$version" "sha256:$(hss_sha256 "$fixture/launcher-asset")"
+    }
+    write_launcher_asset 1
+    release_fixture quickshell-calendar fixture-v1 "sha256:$(hss_sha256 "$fixture/asset")"
+    install_quickshell_appimages
+    [[ -x $app_dir/calendar.AppImage && -x $app_dir/launcher.AppImage ]]
+    [[ $("$HOME/.local/bin/quickshell-launcher") == 1 ]]
+    ! grep -Eq 'hyprland-keybindings|quickshell-music' "$fixture/requests" || exit 1
+    install_quickshell_appimages
+    [[ $(wc -l < "$fixture/installs") == 1 ]]
+
+    # A failed installation leaves a verified download behind, so the next run must finish it.
+    write_launcher_asset 2
+    touch "$fixture/fail-install"
+    install_quickshell_appimages
+    [[ $("$HOME/.local/bin/quickshell-launcher") == 1 ]]
+    rm -- "$fixture/fail-install"
+    install_quickshell_appimages
+    [[ $("$HOME/.local/bin/quickshell-launcher") == 2 ]]
     hss_on_exit 0 || exit 1
 )
 
-printf 'ok - Waybar installs verified assets, reuses them, and configures stable app commands\n'
+printf 'ok - setup installs verified Quickshell apps for the selected roles, reuses them, and retries failures\n'

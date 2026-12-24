@@ -18,6 +18,7 @@ if ! jq -e '
     ((keys - $expected) | length == 0) and (($expected - keys) | length == 0);
   def package_name: type == "string" and test("^[a-z0-9@._+-]+$");
   def executable_or_path: type == "string" and length > 0 and test("^[A-Za-z0-9@._+/-]+$");
+  def option_executable: type == "string" and (ltrimstr("{HOME}/") | executable_or_path);
   def restricted_token: type == "string" and length > 0 and test("^[A-Za-z0-9@._+-]+$");
   def string_array: type == "array" and all(.[]; type == "string");
   def no_controls:
@@ -45,8 +46,8 @@ if ! jq -e '
     type == "object"
     and ((keys - option_keys($role)) | length == 0)
     and (.package | package_name)
-    and (if $role == "agent" then .source == "official" else (.source == "pacman" or .source == "aur") end)
-    and (.executable | executable_or_path)
+    and (if $role == "agent" then .source == "official" else (.source == "pacman" or .source == "aur" or .source == "appimage") end)
+    and (.executable | option_executable)
     and (.args | valid_args)
     and ((.extra_packages // []) | type == "array" and all(.[]; package_name))
     and ((.terminal // false) | type == "boolean")
@@ -81,11 +82,11 @@ if ! jq -e '
       gui_editor: ["multiple", false, "visual-studio-code-bin"],
       bar: ["single", true, "waybar"],
       dock: ["single", false, null],
-      calendar: ["single", true, "merkuro"],
+      calendar: ["single", true, "quickshell-calendar"],
       bluetooth: ["single", true, "bluedevil"],
       network: ["single", true, "plasma-nm"],
       audio: ["single", true, "pavucontrol-qt"],
-      launcher: ["single", true, "wofi"],
+      launcher: ["single", true, "quickshell-launcher"],
       agent: ["multiple", false, "pi"],
       ade: ["multiple", false, null]
     };
@@ -102,18 +103,18 @@ if ! jq -e '
       gui_editor: ["cursor-bin", "kate", "mousepad", "visual-studio-code-bin", "zed"],
       bar: ["ironbar", "nwg-panel", "waybar"],
       dock: ["nwg-dock-hyprland", "nwg-panel"],
-      calendar: ["calcurse", "gnome-calendar", "khal", "korganizer", "merkuro"],
+      calendar: ["calcurse", "gnome-calendar", "khal", "korganizer", "merkuro", "quickshell-calendar"],
       bluetooth: ["bluedevil", "blueman", "bluetui", "bluetuith"],
       network: ["network-manager-applet", "networkmanager", "nm-connection-editor", "plasma-nm"],
       audio: ["alsa-utils", "ncpamixer", "pavucontrol", "pavucontrol-qt", "qastools"],
-      launcher: ["bemenu", "fuzzel", "rofi", "tofi", "wofi"],
+      launcher: ["bemenu", "fuzzel", "quickshell-launcher", "rofi", "tofi", "wofi"],
       agent: ["amp", "antigravity-cli", "claude-code", "codex-cli", "copilot-cli", "cursor-cli", "droid", "goose", "kilo", "kimi-code", "kiro-cli", "omp", "opencode", "pi"],
       ade: ["paseo-bin", "stably-orca-bin", "t3code-bin"]
     };
 
   . as $root
   | type == "object"
-  and keys_exact(["aur_packages", "hyprland_packages", "official_packages", "package_descriptions", "required", "roles"])
+  and keys_exact(["appimage_packages", "aur_packages", "hyprland_packages", "official_packages", "package_descriptions", "required", "roles"])
   and no_controls
   and (.hyprland_packages | type == "object" and length > 0
        and all(to_entries[]; (.key | length > 0) and (.value | type == "array" and all(.[]; package_name))))
@@ -122,6 +123,7 @@ if ! jq -e '
   and (.official_packages | type == "object" and length > 0
        and ([to_entries[].value[]] | sort == expected_options.agent)
        and all(to_entries[]; (.key | length > 0) and (.value | type == "array" and all(.[]; package_name))))
+  and (.appimage_packages == {quickshell_apps: ["quickshell-launcher", "quickshell-calendar"]})
   and (.package_descriptions | type == "object" and all(to_entries[]; (.key | package_name) and (.value | type == "string" and length > 0)))
   and (.required | type == "object" and keys_exact(["aur", "pacman"])
        and (.pacman | type == "array" and all(.[]; package_name) and (length == (unique | length)))
@@ -142,7 +144,7 @@ if ! jq -e '
       and (($definition.required | not) or ($definition.default != null)))
   and (
     (registry_entries("hyprland_packages"; "pacman") + registry_entries("aur_packages"; "aur")
-      + registry_entries("official_packages"; "official")) as $registry
+      + registry_entries("appimage_packages"; "appimage") + registry_entries("official_packages"; "official")) as $registry
     | ([.roles | to_entries[] | .key as $role | .value.options[] | . + {role: $role}]) as $options
     | ([.required.pacman[]] + [.required.aur[]]) as $required
     | (($registry | map(.package) | length) == ($registry | map(.package) | unique | length))
@@ -155,7 +157,7 @@ if ! jq -e '
             . as $extra
             | any($registry[];
                 .package == $extra
-                and .source == (if $option.source == "official" then "pacman" else $option.source end))))
+                and .source == (if $option.source == "official" or $option.source == "appimage" then "pacman" else $option.source end))))
       and all(.required.pacman[];
         . as $package | any($registry[]; .package == $package and .source == "pacman"))
       and all(.required.aur[];

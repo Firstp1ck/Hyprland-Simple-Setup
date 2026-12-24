@@ -187,3 +187,53 @@ status=$?
 set -e
 [[ $status == 2 && ! -s $LAUNCHER_ARGV ]]
 printf 'ok - menu opens when no previous process exists but preserves toggle errors\n'
+
+export ROLE_LAUNCHER=quickshell-launcher
+"$repo_root/setup.sh" --test-scenario roles >/dev/null
+menu="$HOME/.config/hypr/scripts/menu_exec.sh"
+resident="$HOME/.local/bin/quickshell-launcher"
+[[ $(jq -r '.roles.launcher.executable' "$HOME/.config/hypr/roles.json") == "$resident" ]]
+[[ $(grep -c 'menu_exec.sh --start") -- hss-role:launcher-autostart$' "$HOME/.config/hypr/sources/autostart.lua") == 1 ]]
+grep -Fq 'namespace = "quickshell-launcher"' "$HOME/.config/hypr/sources/windows_and_workspaces.lua"
+cat > "$bin/sleep" <<'STUB'
+#!/usr/bin/env bash
+printf 'sleep %s\n' "$*" >> "$RESIDENT_LOG"
+STUB
+chmod +x "$bin/sleep"
+mkdir -p "${resident%/*}"
+cat > "$resident" <<'STUB'
+#!/usr/bin/env bash
+printf '%s\n' "$*" >> "$RESIDENT_LOG"
+exit "${RESIDENT_STATUS:-0}"
+STUB
+chmod +x "$resident"
+export RESIDENT_LOG="$fixture/resident" PROCESS_LOG="$fixture/process"
+: > "$LAUNCHER_ARGV"
+: > "$PROCESS_LOG"
+PATH="$bin:$PATH" "$menu"
+PATH="$bin:$PATH" "$menu" --toggle
+PATH="$bin:$PATH" "$menu" --start
+[[ $(<"$RESIDENT_LOG") == $'open\ntoggle\nstart\nsleep 70\nrefresh-data' ]]
+[[ ! -s $LAUNCHER_ARGV && ! -s $PROCESS_LOG ]]
+PATH="$bin:$PATH" "$menu" --dmenu
+mapfile -d '' args < "$LAUNCHER_ARGV"
+[[ ${args[*]} == 'wofi --dmenu' ]]
+printf 'ok - Quickshell Launcher opens, toggles and starts without being killed; Wofi serves dmenu\n'
+
+wofi_menu="wofi --show drun --style $HOME/.config/wofi/menu.css"
+RESIDENT_STATUS=1 PATH="$bin:$PATH" "$menu"
+mapfile -d '' args < "$LAUNCHER_ARGV"
+[[ ${args[*]} == "$wofi_menu" ]]
+rm -- "$resident"
+: > "$LAUNCHER_ARGV"
+PATH="$bin:$PATH" PKILL_STATUS=1 "$menu" --toggle
+mapfile -d '' args < "$LAUNCHER_ARGV"
+[[ ${args[*]} == "$wofi_menu" ]]
+: > "$LAUNCHER_ARGV"
+PATH="$bin:$PATH" "$menu" --toggle
+mapfile -d '' args < "$PROCESS_LOG"
+[[ ${args[*]} == "-u $UID -x -- wofi" && ! -s $LAUNCHER_ARGV ]]
+: > "$RESIDENT_LOG"
+PATH="$bin:$PATH" "$menu" --start
+[[ ! -s $RESIDENT_LOG ]]
+printf 'ok - Wofi opens and toggles when Quickshell Launcher is missing or fails\n'

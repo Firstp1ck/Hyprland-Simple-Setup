@@ -9,7 +9,8 @@ esac
 shift
 roles_file=${HSS_ROLES_FILE:-$HOME/.config/hypr/roles.json}
 package=$(jq -er --arg role "$role" '.roles[$role].package' "$roles_file")
-if [[ $(jq -r --arg role "$role" '.roles[$role].terminal // false' "$roles_file") == true ]]; then
+# Quickshell Calendar brings its one window forward itself.
+if [[ $package == quickshell-calendar || $(jq -r --arg role "$role" '.roles[$role].terminal // false' "$roles_file") == true ]]; then
   exec "$HOME/.config/hypr/scripts/role_exec.sh" "$role" "$@"
 fi
 case "$role:$package" in

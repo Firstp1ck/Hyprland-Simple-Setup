@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-install_waybar_appimage() {
+install_quickshell_appimage() {
     local app=$1 repo=$2 destination metadata asset url digest download installed_digest
     destination="$HOME/.local/share/hyprland-simple-setup/appimages/$app.AppImage"
     if is_dry_run; then
@@ -48,22 +48,56 @@ install_waybar_appimage() {
     write_file_atomic "$destination" "$download" "Install verified $app AppImage" 0755
 }
 
-install_waybar_appimages() {
-    [[ $ROLE_BAR == waybar ]] || return 0
+# The launcher stays resident, so it runs from an unpacked copy instead of a mounted AppImage.
+install_quickshell_launcher_command() {
+    local image="$HOME/.local/share/hyprland-simple-setup/appimages/launcher.AppImage"
+    local command="$HOME/.local/bin/quickshell-launcher" version
+    local -a runtime_args=()
+    if is_dry_run; then
+        log_dry_run_operation install_quickshell_launcher_command "Would run $image --install to create $command"
+        return 0
+    fi
+    if [[ ! -r /dev/fuse || ! -w /dev/fuse ]]; then
+        runtime_args+=(--appimage-extract-and-run)
+    fi
+
+    version=$(timeout 60 "$image" "${runtime_args[@]}" --version </dev/null) || return 1
+    if [[ -x $command && $(timeout 60 "$command" --version </dev/null 2>/dev/null) == "$version" ]]; then
+        return 0
+    fi
+    print_message "Installing the launcher command"
+    timeout --kill-after=10 300 "$image" "${runtime_args[@]}" --install </dev/null || return 1
+    [[ -x $command ]]
+}
+
+install_quickshell_app() {
+    local app=$1 repo=$2
+    install_quickshell_appimage "$app" "$repo" || return 1
+    [[ $app != launcher ]] || install_quickshell_launcher_command
+}
+
+install_quickshell_appimages() {
+    local app
+    local -a apps=()
+    local -A repos=(
+        [keybindings]=hyprland-keybindings
+        [music]=quickshell-music
+        [calendar]=quickshell-calendar
+        [launcher]=quickshell-launcher
+    )
+    [[ $ROLE_BAR != waybar ]] || apps+=(keybindings music calendar)
+    [[ $ROLE_CALENDAR != quickshell-calendar ]] || append_unique apps calendar
+    [[ $ROLE_LAUNCHER != quickshell-launcher ]] || apps+=(launcher)
+    ((${#apps[@]})) || return 0
     if [[ $(uname -m) != x86_64 ]]; then
-        record_skipped install_waybar_appimages "Quickshell AppImages are available for x86-64 only"
+        record_skipped install_quickshell_appimages "Quickshell AppImages are available for x86-64 only"
         return 0
     fi
 
-    local app repo
-    while read -r app repo; do
-        if ! install_waybar_appimage "$app" "$repo"; then
+    for app in "${apps[@]}"; do
+        if ! install_quickshell_app "$app" "${repos[$app]}"; then
             print_warning "Could not install the $app AppImage. Rerun setup to retry."
-            record_warning install_waybar_appimages "Could not install the $app AppImage"
+            record_warning install_quickshell_appimages "Could not install the $app AppImage"
         fi
-    done <<'REPOSITORIES'
-keybindings hyprland-keybindings
-music quickshell-music
-calendar quickshell-calendar
-REPOSITORIES
+    done
 }

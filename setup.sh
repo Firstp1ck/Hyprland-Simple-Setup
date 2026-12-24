@@ -31,8 +31,8 @@ SETUP_SCRIPT_ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 source "$SETUP_SCRIPT_ROOT/scripts/lib/setup-reliability.sh"
 # shellcheck source=scripts/lib/agent-installers.sh
 source "$SETUP_SCRIPT_ROOT/scripts/lib/agent-installers.sh"
-# shellcheck source=scripts/lib/waybar-appimages.sh
-source "$SETUP_SCRIPT_ROOT/scripts/lib/waybar-appimages.sh"
+# shellcheck source=scripts/lib/quickshell-appimages.sh
+source "$SETUP_SCRIPT_ROOT/scripts/lib/quickshell-appimages.sh"
 # shellcheck source=scripts/lib/keyboard-layout.sh
 source "$SETUP_SCRIPT_ROOT/scripts/lib/keyboard-layout.sh"
 
@@ -387,7 +387,7 @@ prepare_package_selections() {
                     append_unique SELECTED_AUR_LIST "$package"
                     while IFS= read -r package; do append_unique SELECTED_AUR_LIST "$package"; done < <(jq -r '.extra_packages[]?' <<<"$option")
                     ;;
-                official)
+                appimage|official)
                     while IFS= read -r package; do append_unique SELECTED_PACMAN_LIST "$package"; done < <(jq -r '.extra_packages[]?' <<<"$option")
                     ;;
                 *)
@@ -2230,6 +2230,7 @@ configure_roles() {
         replace_or_insert_lua_autostart "$file" 'hss-role:notification-autostart$|^[[:space:]]*--[[:space:]]*hl[.]exec_cmd[(]"swaync"' '    hl.exec_cmd("sleep 1; " .. apps.hyprscripts .. "/role_exec.sh notifications") -- hss-role:notification-autostart' "selected notification autostart" || return 1
         replace_or_insert_lua_autostart "$file" 'hss-role:bar-autostart$|waybar_launch[.]sh' '    hl.exec_cmd("sleep 1; " .. apps.hyprscripts .. "/role_exec.sh bar") -- hss-role:bar-autostart' "selected bar autostart" || return 1
         replace_or_insert_lua_autostart "$file" 'hss-role:dock-autostart$' "$dock_autostart" "selected dock autostart" || return 1
+        replace_or_insert_lua_autostart "$file" 'hss-role:launcher-autostart$' '    hl.exec_cmd(apps.hyprscripts .. "/menu_exec.sh --start") -- hss-role:launcher-autostart' "selected launcher autostart" || return 1
 
         file="$root/windows_and_workspaces.lua"
         for marker in gui-audio-float gui-calendar-float konsole-float; do
@@ -3578,8 +3579,8 @@ main() {
     install_pacman_packages
     install_aur_extras
     verify_installed_packages
-    announce_step "Install Quickshell apps for Waybar"
-    install_waybar_appimages
+    announce_step "Install Quickshell apps"
+    install_quickshell_appimages
     announce_step "Install selected coding agents"
     install_official_agents || {
         print_error "Official coding-agent metadata validation failed"

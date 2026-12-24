@@ -102,7 +102,12 @@ SLEEP
   launcher=$(jq -er '.roles.launcher.executable' "$roles_file")
   dmenu=$(jq -er '.roles.launcher.dmenu_executable' "$roles_file")
   for executable in "$browser" "$terminal" "$launcher" "$dmenu"; do
-    ln -sf "$fixture_root/bin/argv-stub" "$fixture_root/bin/$executable"
+    if [[ $executable == /* ]]; then
+      mkdir -p "${executable%/*}"
+      ln -sf "$fixture_root/bin/argv-stub" "$executable"
+    else
+      ln -sf "$fixture_root/bin/argv-stub" "$fixture_root/bin/$executable"
+    fi
   done
 }
 
@@ -152,7 +157,7 @@ assert_wrapper_argv() {
   WRAPPER_LOG="$wrapper_log" HSS_ROLES_FILE="$roles_file" PATH="$fixture_root/bin:$PATH" \
     "$HOME/dotfiles/.config/hypr/scripts/menu_exec.sh" extra-argument
   assert_argv "$wrapper_log" "launcher wrapper for $package" \
-    "$launcher" "${launcher_args[@]}" extra-argument
+    "${launcher##*/}" "${launcher_args[@]}" extra-argument
 
   dmenu=$(jq -er '.roles.launcher.dmenu_executable' "$roles_file")
   mapfile -t dmenu_args < <(jq -r '.roles.launcher.dmenu_args[]?' "$roles_file")
@@ -416,5 +421,5 @@ while IFS=$'\t' read -r role package; do
   fixture=""
 done < <(jq -r '.roles | to_entries[] | .key as $role | .value.options[] | [$role, .package] | @tsv' "$repo_root/packages.json")
 
-[[ $count -eq 85 ]] || fail "expected 85 role cases, got $count"
-printf 'ok - 85 role options passed metadata and behavioral assertions\n'
+[[ $count -eq 87 ]] || fail "expected 87 role cases, got $count"
+printf 'ok - 87 role options passed metadata and behavioral assertions\n'

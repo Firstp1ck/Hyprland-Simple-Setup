@@ -38,6 +38,14 @@ case "$app" in
         ;;
     calendar)
         if [[ ! -x $image && $# -eq 0 ]]; then
+            # The calendar role would lead straight back here when it names this app.
+            roles_file=${HSS_ROLES_FILE:-$HOME/.config/hypr/roles.json}
+            if [[ $(jq -r '.roles.calendar.package' "$roles_file") == quickshell-calendar ]]; then
+                message="Quickshell Calendar is not installed. Rerun setup to retry, or select another calendar."
+                printf '%s\n' "$message" >&2
+                notify-send -u critical "Calendar" "$message" || true
+                exit 127
+            fi
             exec "$HOME/.config/hypr/scripts/float_calendar.sh"
         fi
         ;;

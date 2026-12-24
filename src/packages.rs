@@ -33,6 +33,7 @@ const REQUIRED_ROLE_PACKAGE_EXCEPTIONS: [&str; 1] = ["networkmanager"];
 pub enum PackageSource {
     Pacman,
     Aur,
+    Appimage,
     Official,
 }
 
@@ -41,7 +42,16 @@ impl PackageSource {
         match self {
             Self::Pacman => "pacman",
             Self::Aur => "aur",
+            Self::Appimage => "appimage",
             Self::Official => "official",
+        }
+    }
+
+    /// Returns the source that provides an option's extra packages.
+    fn extras_source(self) -> Self {
+        match self {
+            Self::Appimage | Self::Official => Self::Pacman,
+            Self::Pacman | Self::Aur => self,
         }
     }
 }
@@ -116,6 +126,7 @@ pub struct RoleDefinition {
 pub struct PackagesRoot {
     pub hyprland_packages: BTreeMap<String, Vec<String>>,
     pub aur_packages: BTreeMap<String, Vec<String>>,
+    pub appimage_packages: BTreeMap<String, Vec<String>>,
     pub official_packages: BTreeMap<String, Vec<String>>,
     #[serde(default)]
     pub package_descriptions: BTreeMap<String, String>,
@@ -153,6 +164,11 @@ impl PackagesRoot {
         self.collect_registry_packages(
             &self.aur_packages,
             PackageSource::Aur,
+            &mut registry_sources,
+        )?;
+        self.collect_registry_packages(
+            &self.appimage_packages,
+            PackageSource::Appimage,
             &mut registry_sources,
         )?;
         self.collect_registry_packages(
@@ -206,11 +222,7 @@ impl PackagesRoot {
                     .insert(role_name);
                 for extra in &option.extra_packages {
                     validate_package_name(extra)?;
-                    let expected_source = if option.source == PackageSource::Official {
-                        PackageSource::Pacman
-                    } else {
-                        option.source
-                    };
+                    let expected_source = option.source.extras_source();
                     match registry_sources.get(extra.as_str()) {
                         Some(source) if *source == expected_source => {}
                         Some(source) => bail!(
@@ -305,6 +317,7 @@ impl PackagesRoot {
         let categories = match source {
             PackageSource::Pacman => &self.hyprland_packages,
             PackageSource::Aur => &self.aur_packages,
+            PackageSource::Appimage => &self.appimage_packages,
             PackageSource::Official => &self.official_packages,
         };
         let controlled = self.role_controlled_packages(source);
@@ -326,7 +339,7 @@ impl PackagesRoot {
         match source {
             PackageSource::Pacman => self.required.pacman.iter().cloned().collect(),
             PackageSource::Aur => self.required.aur.iter().cloned().collect(),
-            PackageSource::Official => BTreeSet::new(),
+            PackageSource::Appimage | PackageSource::Official => BTreeSet::new(),
         }
     }
 
@@ -336,11 +349,7 @@ impl PackagesRoot {
             .flat_map(|role| &role.options)
             .flat_map(|option| {
                 let package = (option.source == source).then_some(option.package.as_str());
-                let extras_source = if option.source == PackageSource::Official {
-                    PackageSource::Pacman
-                } else {
-                    option.source
-                };
+                let extras_source = option.source.extras_source();
                 package
                     .into_iter()
                     .chain(
@@ -540,11 +549,7 @@ impl RoleSelection {
                     .filter(move |option| members.contains(&option.package))
                     .flat_map(move |option| {
                         let package = (option.source == source).then_some(option.package.clone());
-                        let extras_source = if option.source == PackageSource::Official {
-                            PackageSource::Pacman
-                        } else {
-                            option.source
-                        };
+                        let extras_source = option.source.extras_source();
                         package.into_iter().chain(
                             (extras_source == source)
                                 .then_some(option.extra_packages.iter().cloned())
@@ -594,7 +599,12 @@ impl RoleSelection {
 
 fn validate_option(role_name: &str, option: &RoleOption) -> Result<()> {
     validate_package_name(&option.package)?;
-    validate_executable(&option.executable, "executable")?;
+    let executable = option
+        .executable
+        .strip_prefix("{HOME}")
+        .filter(|path| path.starts_with('/'))
+        .unwrap_or(&option.executable);
+    validate_executable(executable, "executable")?;
     validate_args(&option.args)?;
 
     if role_name == "agent" {
@@ -977,7 +987,7 @@ mod tests {
                 .values()
                 .map(|role| role.options.len())
                 .sum::<usize>(),
-            85
+            87
         );
     }
 
