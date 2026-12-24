@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#172038"/>
+      <stop offset="55%" stop-color="#111524"/>
+      <stop offset="100%" stop-color="#11111b"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="64" cy="60" r="62" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#96d8ff" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#96d8ff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="note" x1="30" y1="24" x2="96" y2="100" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#e5f6ff"/>
+      <stop offset="50%" stop-color="#96d8ff"/>
+      <stop offset="100%" stop-color="#69bef8"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded squircle matching the player's dark surface and blue Waybar border -->
+  <rect x="6" y="6" width="116" height="116" rx="26" fill="url(#bg)"/>
+  <rect x="6" y="6" width="116" height="116" rx="26" fill="url(#glow)"/>
+  <rect x="6" y="6" width="116" height="116" rx="26" fill="none" stroke="#96d8ff" stroke-width="4"/>
+
+  <!-- Subtle vinyl ring accent -->
+  <circle cx="64" cy="64" r="42" fill="none" stroke="#96d8ff" stroke-opacity="0.16" stroke-width="2"/>
+
+  <!-- Beamed double eighth note with unified gradient and tangential stems -->
+  <g fill="url(#note)">
+    <path d="
+      M 49.5 87
+      V 38
+      C 49.5 34.8 51.7 32.1 54.8 31.4
+      L 85.8 24.7
+      C 89.6 23.9 93.2 26.8 93.2 30.7
+      V 78
+      H 84.7
+      V 44.8
+      L 58 50.6
+      V 87
+      Z
+    "/>
+    <ellipse cx="44.8" cy="88.5" rx="13.4" ry="10.2" transform="rotate(-16 44.8 88.5)"/>
+    <ellipse cx="80.0" cy="79.5" rx="13.4" ry="10.2" transform="rotate(-16 80.0 79.5)"/>
+  </g>
+</svg>

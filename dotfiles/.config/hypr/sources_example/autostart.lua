@@ -16,6 +16,7 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("sleep 1; " .. apps.hyprscripts .. "/role_exec.sh bar") -- hss-role:bar-autostart
     -- hl.exec_cmd("sleep 1; " .. apps.hyprscripts .. "/role_exec.sh dock") -- hss-role:dock-autostart
     hl.exec_cmd("sleep 1; " .. apps.hyprscripts .. "/role_exec.sh notifications") -- hss-role:notification-autostart
+    hl.exec_cmd(apps.hyprscripts .. "/menu_exec.sh --start") -- hss-role:launcher-autostart
     hl.exec_cmd("sleep 1; " .. apps.hyprscripts .. "/Startup_check.sh")
 
     hl.exec_cmd(apps.editor, { workspace = "1 silent" }) -- hss-role:gui-editor-autostart

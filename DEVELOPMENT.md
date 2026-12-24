@@ -39,11 +39,11 @@ The TUI invokes `setup.sh` with `NON_INTERACTIVE=true` and the configured enviro
 | `scripts/lib/setup-reliability.sh` | Run locking, per-run state directory, `meta` and `manifest.tsv` updates, approved write-path allowlist, atomic writes, sudo keepalive, and rollback. |
 | `scripts/lib/agent-installers.sh` | Fixed HTTPS allowlist validation and bounded execution for optional official coding-agent installers. |
 | `scripts/lib/keyboard-layout.sh` | XKB layout detection, `xkbcli` validation, and Lua/Hyprlang `input` file editing. |
-| `scripts/lib/waybar-appimages.sh` | GitHub Release API lookup, SHA-256 verification, and installation of optional Quickshell Waybar AppImages. |
+| `scripts/lib/quickshell-appimages.sh` | GitHub Release API lookup, SHA-256 verification, and installation of the Quickshell AppImages for the selected bar, calendar and launcher. |
 | `scripts/lib/update-waybar-roles.py` | Comment-preserving JSONC updater for owned Waybar actions and Quickshell modules. |
 | `src/main.rs` | Ratatui TUI (`hyprland_setup_tui`): preflight wizard, monitor composer, live output pane, and `setup.sh` process runner. |
 | `src/packages.rs` | Rust parser and validator for `packages.json` and role selection exports. |
-| `packages.json` | Single source of truth for Pacman, AUR, and official package catalogs, descriptions, required packages, and application roles. |
+| `packages.json` | Single source of truth for Pacman, AUR, AppImage, and official package catalogs, descriptions, required packages, and application roles. |
 | `install.sh` | Pipe-safe bootstrap script that clones or updates the repo, attaches `/dev/tty` for interactive piped runs, and starts `hyprland-simple-setup` or `setup.sh`. |
 | `site/` | Static landing page and demo video. The Pages workflow adds `install.sh` and the first-login screenshot as the demo poster. |
 | `dotfiles/` | User dotfiles copied to `~/dotfiles` and stowed into `$HOME`, including Hyprland Lua modules, Waybar configs/scripts/tests, Fish/Kitty/Wofi/SwayNC configs, `Start_stow_solve.sh`, and `troubleshoot_with_agent.*`. |

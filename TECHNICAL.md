@@ -11,11 +11,11 @@ Use this reference when you need unattended runs, custom bootstrap flags, manual
 | Platforms | Tested on Arch Linux and EndeavourOS. `setup.sh` also recognizes `cachyos` for pacman installs and warns on unsupported distributions. |
 | Account and privileges | Run as a regular user with `sudo` access. `setup.sh` exits if run as root. |
 | Disk space | At least 10 GB free in `/usr`. |
-| Network | You need internet access for package downloads, Git clones, optional Waybar AppImages, and optional coding-agent installers. |
+| Network | You need internet access for package downloads, Git clones, Quickshell AppImages, and optional coding-agent installers. |
 | Base tools | `curl`, `bash`, and `git` for the bootstrap script. `setup.sh` installs `jq`, `xdg-user-dirs`, `base-devel`, `debugedit`, and `git` when missing. |
 | AUR helper | Uses `paru` if installed, else `yay`. If neither is present, `setup.sh` builds and installs `yay`. |
 | Hyprland config format | Targets Hyprland 0.55 and newer with Lua configuration under `~/.config/hypr/hyprland.lua`. The retained `hyprland.conf` file is a pre-Lua backup only. |
-| Architecture limit | Setup installs optional Quickshell Waybar AppImages on `x86_64` only. |
+| Architecture limit | Setup installs the Quickshell AppImages on `x86_64` only. On other architectures the default launcher opens Wofi instead, and you need to select another calendar. |
 
 ## Advanced setup
 
@@ -161,11 +161,12 @@ For the login screen, setup installs the `eucalyptus-drop` theme into `/usr/shar
 
 When Waybar is selected, setup updates owned Waybar role actions while preserving JSONC comments and unrelated settings.
 
-On `x86_64`, setup checks the latest GitHub release for three optional Quickshell AppImages, verifies each download against GitHub's SHA-256 digest, and installs them under `~/.local/share/hyprland-simple-setup/appimages/`:
+On `x86_64`, setup checks the latest GitHub releases of the Quickshell apps below, verifies each download against GitHub's SHA-256 digest, and installs it under `~/.local/share/hyprland-simple-setup/appimages/`. Waybar brings Keybindings, Music and Calendar. The launcher and calendar roles install their app with any bar:
 
 - **Keybindings** ([hyprland-keybindings](https://github.com/Firstp1ck/hyprland-keybindings/releases/latest)): right-click **Menu** on Waybar and choose **View Keybinds**. On first launch in a Lua Hyprland session, the app asks before attaching the editor and reloading Hyprland. Non-Lua sessions or missing AppImages fall back to `~/.config/waybar/scripts/keybinds.py`.
 - **Music** ([quickshell-music](https://github.com/Firstp1ck/quickshell-music/releases/latest)): click the center music module to choose a music library and configure or connect to MPD. Middle-click toggles playback and scrolling adjusts volume.
-- **Calendar** ([quickshell-calendar](https://github.com/Firstp1ck/quickshell-calendar/releases/latest)): click the clock to add accounts, or choose **Install** inside the app to enable background sync and reminders. Hover for upcoming events, or right-click to open the calendar role selected during setup.
+- **Calendar** ([quickshell-calendar](https://github.com/Firstp1ck/quickshell-calendar/releases/latest)): click the clock to add accounts, or choose **Install** inside the app to enable background sync and reminders. Hover for upcoming events, or right-click to open the calendar role selected during setup, which is this app by default.
+- **App Launcher** ([quickshell-launcher](https://github.com/Firstp1ck/quickshell-launcher/releases/latest)): press `Super + Space`. Setup also runs the AppImage with `--install`, which unpacks it to `~/.local/share/quickshell-launcher/` and creates `~/.local/bin/quickshell-launcher`. It starts at login and stays in the background. If it is missing or does not open, Wofi opens instead.
 
 Rerun setup to check for AppImage updates or retry a failed download.
 
@@ -209,7 +210,7 @@ less "$state_root/runs/$latest_run/log"
 
 - **Optional coding-agent installers:** Setup installs selected coding agents from fixed official HTTPS endpoints as your regular user, without passing your sudo password or ambient API keys. These scripts are mutable third-party code, run without a sandbox, and sit outside config rollback. Choose **None** for the coding-agent role to skip all downloads and executions. See [Coding agents](Documents/agents.md).
 - **Explicit diagnostic handoff on startup failure:** Startup checks run on your machine. When a check fails and a supported primary coding agent is available, the notification offers a **Troubleshoot with _agent_** action. Setup sends nothing to an agent until you click that action. Clicking sends the frozen notification and a best-effort-redacted log tail to the agent and its configured provider. Redaction is best-effort and is not a secrecy guarantee. See [Startup checks and optional agent triage](Documents/startup-triage.md).
-- **Quickshell Waybar AppImages:** Downloaded over HTTPS from GitHub Releases and verified against GitHub's SHA-256 digest before installation.
+- **Quickshell AppImages:** Downloaded over HTTPS from GitHub Releases and verified against GitHub's SHA-256 digest before installation.
 
 ## Updates and recovery
 
@@ -231,7 +232,7 @@ Restore the setup-managed files recorded for a single run:
 
 Before writing anything, rollback validates the run ID, `meta`, `manifest.tsv`, approved target paths, and SHA-256 digests. If a file changed after that run, rollback asks for confirmation in interactive mode and stops in non-interactive mode.
 
-Rollback covers only the individual files recorded in that run's `manifest.tsv` (such as managed configs under `~/.config`, `~/dotfiles`, `~/.bashrc`, `~/.zshrc`, AppImages, and supported `/etc/*` files). It does not uninstall packages, reverse `systemctl` service changes, remove Stow symlinks, restore copied directory trees, undo third-party coding-agent installers, or replace `~/.config` or `~/dotfiles` as a whole. For a full `~/.config` restore, inspect the `~/.config.bak.<timestamp>` backup created before the run.
+Rollback covers only the individual files recorded in that run's `manifest.tsv` (such as managed configs under `~/.config`, `~/dotfiles`, `~/.bashrc`, `~/.zshrc`, AppImages, and supported `/etc/*` files). It does not uninstall packages, reverse `systemctl` service changes, remove Stow symlinks, restore copied directory trees, undo third-party coding-agent installers, remove the unpacked App Launcher (run `~/.local/bin/quickshell-launcher --uninstall` for that), or replace `~/.config` or `~/dotfiles` as a whole. For a full `~/.config` restore, inspect the `~/.config.bak.<timestamp>` backup created before the run.
 
 ## Limits and troubleshooting
 

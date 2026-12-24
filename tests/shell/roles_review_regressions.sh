@@ -99,6 +99,19 @@ for entry in calendar:merkuro calendar:gnome-calendar audio:pavucontrol-qt audio
     qastools) [[ ${argv[0]} == '^qasmixer$' && ${argv[5]} == qasmixer ]] ;;
   esac
 done
+set_role_value calendar quickshell-calendar
+"$repo_root/setup.sh" --test-scenario roles >/dev/null
+calendar_image="$HOME/.local/share/hyprland-simple-setup/appimages/calendar.AppImage"
+mkdir -p "${calendar_image%/*}"
+cat > "$calendar_image" <<'STUB'
+#!/usr/bin/env bash
+[[ ${1:-} != --appimage-extract-and-run ]] || shift
+printf 'calendar opened with %s arguments\n' "$#"
+STUB
+chmod +x "$calendar_image"
+[[ $("$HOME/.config/hypr/scripts/float_calendar.sh") == 'calendar opened with 0 arguments' ]]
+grep -Fq 'quickshell.calendar.window)$' "$HOME/.config/hypr/sources/windows_and_workspaces.lua"
+printf 'ok - Quickshell Calendar opens through the calendar role\n'
 grep -Fq 'org.kde.merkuro.calendar|org.gnome.Calendar' "$HOME/.config/hypr/sources/windows_and_workspaces.lua"
 grep -Fq 'pavucontrol-qt|qasmixer' "$HOME/.config/hypr/sources/windows_and_workspaces.lua"
 printf 'ok - native GUI calendar and audio classes reach the existing focus/float helper\n'

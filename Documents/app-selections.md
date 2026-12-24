@@ -61,7 +61,9 @@ The optional TUI file manager role offers Yazi, Ranger, lf, nnn, Midnight Comman
 
 Run `yazi`, `ranger`, `lf`, `nnn`, `mc`, or `vifm` in a terminal, or use `~/.config/hypr/scripts/role_exec.sh tui_file_manager` to open the primary in the selected terminal. Super+E remains assigned to the graphical file manager. Selecting None clears the TUI install selection without uninstalling existing copies.
 
-Hyprland and Waybar actions use the selected calendar, audio, Bluetooth, network, launcher, notification provider, bar, and optional dock. Selecting `nwg-panel` for both bar and dock combines the `bar` and `dock` profiles into one generated `hss-panels` configuration and one process; nwg-panel replaces other running instances. The notification selection also writes a user D-Bus service override for `org.freedesktop.Notifications`.
+Hyprland and Waybar actions use the selected calendar, audio, Bluetooth, network, launcher, notification provider, bar, and optional dock. Quickshell Calendar is the default calendar and Quickshell Launcher the default launcher. Both come from their GitHub releases as AppImages for `x86_64`; the package source shown in the chooser is `appimage`.
+
+Selecting `nwg-panel` for both bar and dock combines the `bar` and `dock` profiles into one generated `hss-panels` configuration and one process; nwg-panel replaces other running instances. The notification selection also writes a user D-Bus service override for `org.freedesktop.Notifications`.
 
 Konsole uses fixed `hss-*` tab titles and separate processes for role windows, since it has no application-ID flag. The installer configures title matching for its scratchpads; other terminals retain class-based matching. GUI calendar and audio buttons use native application classes with the existing focus/float helper.
 
@@ -85,10 +87,10 @@ The pacman package `orca` is the GNOME screen reader, not this Orca. `paseo` is 
 
 All launcher entry points use `menu_exec.sh`; Bemenu explicitly installs and selects its Wayland renderer. Launcher and panel stderr is appended under `${XDG_STATE_HOME:-$HOME/.local/state}/hyprland-simple-setup/apps/`:
 
-- `launcher.log` for Wofi, Rofi, Fuzzel, Bemenu or tofi.
+- `launcher.log` for Quickshell Launcher, Wofi, Rofi, Fuzzel, Bemenu or tofi.
 - `bar.log` and `dock.log` for the selected panel startup paths.
 
-These logs help distinguish missing dependencies, invalid settings and compositor errors. The launcher itself opens on demand; it is not a persistent autostart process. Rerunning setup refreshes the repo-owned helpers and panel profiles in existing dotfiles.
+These logs help distinguish missing dependencies, invalid settings and compositor errors. Quickshell Launcher starts at login and stays in the background, so it opens faster. It has no dmenu mode, so Wofi is installed with it for selection menus such as the repository picker, and opens in its place if it fails. The other launchers start on demand. Rerunning setup refreshes the repo-owned helpers and panel profiles in existing dotfiles.
 
 ## Limitations
 

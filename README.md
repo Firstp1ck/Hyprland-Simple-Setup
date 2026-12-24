@@ -64,7 +64,7 @@ If you installed Pacsea, open it from the app launcher or terminal to search Arc
 
 ### Everyday shortcuts
 
-- `Super + Space`: open the application launcher.
+- `Super + Space`: open the application launcher. The default, [Quickshell Launcher](https://github.com/Firstp1ck/quickshell-launcher), also finds files, calculates and converts currencies.
 - `Super + E`: open your selected file manager.
 - `Super + F`: open your selected browser.
 - `Super + C`: open your selected editor.

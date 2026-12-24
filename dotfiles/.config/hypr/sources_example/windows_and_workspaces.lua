@@ -44,7 +44,7 @@ window_rule("Tor Browser", { float = true })
 hl.window_rule({ match = { class = "python3", title = "Tor Browser Launcher Einstellungen" }, float = true })
 window_rule("filezilla", { float = true, center = true, size = { 1330, 800 } })
 
-hl.layer_rule({ match = { namespace = "wofi" }, dim_around = true }) -- hss-role:launcher-layer
+hl.layer_rule({ match = { namespace = "quickshell-launcher" }, dim_around = true }) -- hss-role:launcher-layer
 
 window_rule("qalculate-gtk", { float = true })
 window_rule("hss-notes", { float = true, center = true })
@@ -54,7 +54,7 @@ window_rule("libreoffice-calc", { tile = true })
 window_rule("libreoffice-writer", { tile = true })
 window_rule("wshowkeys", { float = true })
 window_rule("hss-calendar", { float = true })
-window_rule("^(org.kde.merkuro.calendar|org.gnome.Calendar|org.kde.korganizer|korganizer)$", { float = true }) -- hss-role:gui-calendar-float
+window_rule("^(org.kde.merkuro.calendar|org.gnome.Calendar|org.kde.korganizer|korganizer|quickshell.calendar.window)$", { float = true }) -- hss-role:gui-calendar-float
 window_rule("psensor", { float = true, center = true })
 window_rule("showmethekey-gtk", { float = true, move = { 100, 100 } })
 window_rule("^(conky)$", { float = true, no_focus = true, pin = true, move = { 20, 40 } })

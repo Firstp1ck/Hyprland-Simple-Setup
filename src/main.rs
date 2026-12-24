@@ -3059,8 +3059,8 @@ fn sync_role_package_selection(app: &mut AppState) {
             let selected = match source {
                 PackageSource::Pacman => &selected_pacman,
                 PackageSource::Aur => &selected_aur,
-                PackageSource::Official => {
-                    unreachable!("official packages are not generic selections")
+                PackageSource::Appimage | PackageSource::Official => {
+                    unreachable!("{} packages are not generic selections", source.as_str())
                 }
             };
             registry
@@ -3077,7 +3077,9 @@ fn sync_role_package_selection(app: &mut AppState) {
             PackageSource::Aur => {
                 app.aur_sel_map.insert(package, selected);
             }
-            PackageSource::Official => unreachable!("official packages are not generic selections"),
+            PackageSource::Appimage | PackageSource::Official => {
+                unreachable!("{} packages are not generic selections", source.as_str())
+            }
         }
     }
 }
@@ -3097,7 +3099,7 @@ fn toggle_package_selection(app: &mut AppState, source: PackageSource, package: 
     let required = match source {
         PackageSource::Pacman => app.required_pacman.contains(package),
         PackageSource::Aur => app.required_aur.contains(package),
-        PackageSource::Official => return,
+        PackageSource::Appimage | PackageSource::Official => return,
     };
     if required {
         return;
@@ -3110,7 +3112,7 @@ fn toggle_package_selection(app: &mut AppState, source: PackageSource, package: 
         PackageSource::Aur => {
             toggle_with_required(&app.required_aur, &mut app.aur_sel_map, package)
         }
-        PackageSource::Official => return,
+        PackageSource::Appimage | PackageSource::Official => return,
     }
     force_required_selected(app);
 }
@@ -3123,7 +3125,7 @@ fn set_all_package_selections(app: &mut AppState, source: PackageSource, selecte
         PackageSource::Aur => {
             set_all_with_required(&app.required_aur, &mut app.aur_sel_map, selected)
         }
-        PackageSource::Official => return,
+        PackageSource::Appimage | PackageSource::Official => return,
     }
     sync_role_package_selection(app);
     force_required_selected(app);
@@ -3133,7 +3135,7 @@ fn visible_package_rows(app: &AppState, source: PackageSource) -> Vec<Option<Str
     let (categories, filter) = match source {
         PackageSource::Pacman => (&app.pacman_cats, &app.pacman_filter_working),
         PackageSource::Aur => (&app.aur_cats, &app.aur_filter_working),
-        PackageSource::Official => return Vec::new(),
+        PackageSource::Appimage | PackageSource::Official => return Vec::new(),
     };
     let mut rows = Vec::new();
     for (category, packages) in categories {
@@ -5191,7 +5193,16 @@ esac
         assert!(app.pacman_sel_map["kitty"]);
 
         handle_preflight_keys(&mut app, key(KeyCode::Enter)).unwrap();
+        assert_eq!(
+            app.role_selection
+                .as_ref()
+                .unwrap()
+                .selected_package("launcher"),
+            Some("quickshell-launcher")
+        );
+        assert!(app.pacman_sel_map["wofi"]);
         open_application_role(&mut app, "launcher");
+        handle_preflight_keys(&mut app, key(KeyCode::Down)).unwrap();
         handle_preflight_keys(&mut app, key(KeyCode::Down)).unwrap();
         handle_preflight_keys(&mut app, key(KeyCode::Char(' '))).unwrap();
         let selection = app.role_selection.as_ref().unwrap();
@@ -5559,7 +5570,7 @@ esac
                 "Install pacman packages",
                 "Install AUR extras",
                 "Verifying selected packages",
-                "Install Quickshell apps for Waybar",
+                "Install Quickshell apps",
                 "Install selected coding agents",
                 "Update configs",
                 "Configuring selected application roles",

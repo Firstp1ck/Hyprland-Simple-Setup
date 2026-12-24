@@ -304,6 +304,8 @@
     "vim": "Traditional modal editor with a mature scripting/plugin ecosystem; less Neovim-specific tooling.",
     "wget": "HTTP/FTP downloader",
     "wireless_tools": "Legacy Wi‑Fi tools",
+    "quickshell-launcher": "Finds apps and files, calculates and converts currencies from one search box. Wofi is installed with it for selection menus and as a fallback.",
+    "quickshell-calendar": "Shows and edits Google, Microsoft, Nextcloud and other CalDAV calendars in one window, also offline.",
     "wofi": "GTK Wayland app launcher styled with CSS; uses this setup's existing launcher theme.",
     "wpa_supplicant": "WPA Wi‑Fi supplicant",
     "xdg-utils": "XDG desktop utilities",
@@ -951,8 +953,24 @@
       "label": "Calendar",
       "selection": "single",
       "required": true,
-      "default": "merkuro",
+      "default": "quickshell-calendar",
       "options": [
+        {
+          "package": "quickshell-calendar",
+          "source": "appimage",
+          "extra_packages": [
+            "gnome-online-accounts-gtk",
+            "gnome-keyring",
+            "curl",
+            "fuse2",
+            "ca-certificates",
+            "xdg-utils"
+          ],
+          "executable": "{HOME}/.config/waybar/scripts/quickshell_app.sh",
+          "args": [
+            "calendar"
+          ]
+        },
         {
           "package": "merkuro",
           "source": "pacman",
@@ -1108,8 +1126,29 @@
       "label": "Launcher",
       "selection": "single",
       "required": true,
-      "default": "wofi",
+      "default": "quickshell-launcher",
       "options": [
+        {
+          "package": "quickshell-launcher",
+          "source": "appimage",
+          "extra_packages": [
+            "wofi",
+            "curl",
+            "fuse2",
+            "ca-certificates",
+            "xdg-utils"
+          ],
+          "executable": "{HOME}/.local/bin/quickshell-launcher",
+          "args": [
+            "open"
+          ],
+          "dmenu_executable": "wofi",
+          "dmenu_args": [
+            "--dmenu"
+          ],
+          "process": "quickshell-launcher",
+          "namespace": "quickshell-launcher"
+        },
         {
           "package": "wofi",
           "source": "pacman",
@@ -1485,6 +1524,12 @@
         }
       ]
     }
+  },
+  "appimage_packages": {
+    "quickshell_apps": [
+      "quickshell-launcher",
+      "quickshell-calendar"
+    ]
   },
   "official_packages": {
     "coding_agents": [

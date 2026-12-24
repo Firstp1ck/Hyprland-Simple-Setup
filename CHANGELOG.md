@@ -6,6 +6,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
+## [Unreleased]
+
+### Added
+
+- Quickshell Launcher as a launcher choice. Setup installs it from its GitHub release on x86-64.
+- Quickshell Calendar as a calendar choice, so it can be selected without Waybar.
+
+### Changed
+
+- Quickshell Launcher is the default launcher, and Quickshell Calendar the default calendar. Wofi is still installed with the launcher for selection menus and opens if the launcher fails.
+- Rerunning setup without a launcher or calendar selection switches to the new defaults. To keep the earlier ones, set `ROLE_LAUNCHER=wofi` and `ROLE_CALENDAR=merkuro`.
+
+---
+
 ## [0.7.0] - 2026-09-20
 
 ## Release v0.7.0
