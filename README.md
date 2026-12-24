@@ -240,7 +240,7 @@ Notes:
   3. the system setting shown by `localectl`; a console keymap such as `uk` is translated to its XKB layout `gb`
   4. `us`, if none is found
 
-  `keep` leaves an existing input configuration alone and is the default when its layout cannot be read. For several layouts, such as `us,ru`, press both Shift keys to switch. Put a Latin layout first, because Hyprland matches shortcuts against the first one. Unattended runs use `KEYBOARD_LAYOUT_OVERRIDE`. The setting applies to Hyprland; the login screen uses the system layout.
+  `keep` leaves an existing input configuration alone and is the default when its layout cannot be read. For several layouts, such as `us,ru`, press both Shift keys to switch. Put a Latin layout first, because Hyprland matches shortcuts against the first one. Unattended runs use `KEYBOARD_LAYOUT_OVERRIDE`. The login screen gets the same layout through `localectl`, which also changes the default for other X11 sessions. The text console keeps its keymap, because a disk password at boot may depend on it. Rollback does not undo the login screen layout; `localectl set-x11-keymap` changes it.
 - It also passes the selected packages and primary app for each application role. See [Application roles](#application-roles).
 - The installer will still use `sudo` for privileged operations when needed.
 

@@ -3613,6 +3613,7 @@ main() {
     configure_grub_btrfsd
     configure_monitor
     enable_sddm
+    set_login_keyboard_layout
     configure_sddm_theme
     print_dry_run_summary
     print_status_summary

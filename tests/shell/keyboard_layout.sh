@@ -213,3 +213,41 @@ output=$(printf '1\nnope\nch:fr\n' | NON_INTERACTIVE=false KEYBOARD_LAYOUT_OVERR
 grep -Fq 'Unknown keyboard layout: nope' <<< "$output" || fail "prompt accepted an unknown layout"
 grep -Fq 'Keyboard layout: ch:fr (chosen)' <<< "$output" || fail "prompt choice not used"
 printf 'ok - the prompt repeats after an unknown layout\n'
+
+### Login screen
+printf '#!/usr/bin/env bash\n' > "$stubs/sddm"
+chmod +x "$stubs/sddm"
+set_login() {
+  : > "$STUB_LOG"
+  (
+    set +eu
+    export NON_INTERACTIVE=true
+    # shellcheck source=setup.sh
+    source "$repo_root/setup.sh"
+    # shellcheck disable=SC2034 # Read by set_login_keyboard_layout.
+    KEYBOARD_LAYOUT=$1
+    set_login_keyboard_layout
+  ) > "$fixture/output" 2>&1 || fail "login layout failed: $(<"$fixture/output")"
+}
+expect_login_call() {
+  [[ $(sed -n '/set-x11-keymap/s/^sudo -n /sudo /p' "$STUB_LOG") == "$2" ]] || fail "$1: $(<"$STUB_LOG")"
+}
+system_de='    VC Keymap: de\n   X11 Layout: de\n    X11 Model: pc105\n  X11 Options: caps:escape'
+
+STUB_LOCALE=$system_de set_login ch:fr
+expect_login_call "new layout" "sudo localectl --no-convert set-x11-keymap ch pc105 fr caps:escape"
+STUB_LOCALE=$system_de set_login us,ru
+expect_login_call "two layouts" "sudo localectl --no-convert set-x11-keymap us\\,ru pc105 '' caps:escape\\,grp:shifts_toggle"
+STUB_LOCALE='   X11 Layout: (unset)' set_login us
+expect_login_call "no system layout" "sudo localectl --no-convert set-x11-keymap us '' '' ''"
+STUB_LOCALE=$system_de set_login de
+expect_login_call "unchanged layout" ""
+STUB_LOCALE=$system_de set_login keep
+expect_login_call "keep" ""
+STUB_LOCALE=$system_de DRY_RUN=true set_login us
+expect_login_call "dry run" ""
+grep -Fq 'login screen keyboard layout to us' "$fixture/output" || fail "dry run does not name the login screen"
+set_login us
+expect_login_call "no localectl" ""
+grep -Fq 'login screen keeps its keyboard layout' "$fixture/output" || fail "missing localectl not explained"
+printf 'ok - the login screen gets the chosen layout and the console keeps its own\n'

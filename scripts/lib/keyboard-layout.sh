@@ -147,18 +147,20 @@ xkb_layout_for_keymap() {
     esac
 }
 
+# Prints an "X11 <name>" value from localectl. Missing values appear as "(unset)" or "n/a".
+x11_keyboard_setting() {
+    sed -n "s/^ *X11 $2: *//p" <<< "$1" | grep -vxE '\(unset\)|n/a'
+}
+
 system_keyboard_layout() {
     local status layout variant keymap
     status=$(LC_ALL=C timeout 5 localectl status 2>/dev/null)
-    layout=$(sed -n 's/^ *X11 Layout: *//p' <<< "$status")
-    variant=$(sed -n 's/^ *X11 Variant: *//p' <<< "$status")
+    layout=$(x11_keyboard_setting "$status" Layout)
+    variant=$(x11_keyboard_setting "$status" Variant)
     keymap=$(sed -n 's/^ *VC Keymap: *//p' <<< "$status")
     if [[ -z $status ]]; then
         keymap=$(sed -n 's/^KEYMAP=//p' "$(setup_etc_root)/vconsole.conf" 2>/dev/null | tail -n 1 | tr -d "\"'")
     fi
-    # localectl prints "(unset)" or "n/a" for missing values.
-    [[ $layout =~ ^[a-z] && $layout != n/a ]] || layout=""
-    [[ $variant =~ ^[A-Za-z,] && $variant != n/a ]] || variant=""
     if [[ -n $layout ]]; then
         layout+="${variant:+:$variant}"
     else
@@ -293,5 +295,32 @@ set_keyboard_layout_config() {
     elif [[ $found == false ]]; then
         print_warning "No Hyprland input configuration found. Keyboard layout was not set."
         record_warning "set_keyboard_layout_config" "No Hyprland input configuration found"
+    fi
+}
+
+# The login screen reads the system's X11 keyboard setting instead of Hyprland's.
+set_login_keyboard_layout() {
+    local layout=${KEYBOARD_LAYOUT%%:*} variant="" status model options new_options command
+    [[ -n $KEYBOARD_LAYOUT && $KEYBOARD_LAYOUT != keep ]] || return 0
+    command -v sddm >/dev/null 2>&1 || return 0
+    [[ $KEYBOARD_LAYOUT == *:* ]] && variant=${KEYBOARD_LAYOUT#*:}
+    if ! status=$(LC_ALL=C timeout 5 localectl status 2>/dev/null); then
+        print_warning "localectl is not available. The login screen keeps its keyboard layout."
+        record_warning "set_login_keyboard_layout" "The login screen keyboard layout was not set"
+        return 0
+    fi
+    model=$(x11_keyboard_setting "$status" Model)
+    options=$(x11_keyboard_setting "$status" Options)
+    new_options=$options
+    # Like in Hyprland, several layouts need a switch key.
+    if [[ $layout == *,* && ! $options =~ (^|,)grp: ]]; then
+        new_options="${options:+$options,}grp:shifts_toggle"
+    fi
+    [[ $(x11_keyboard_setting "$status" Layout) != "$layout" \
+        || $(x11_keyboard_setting "$status" Variant) != "$variant" || $new_options != "$options" ]] || return 0
+    # Keep the console keymap: it may be the one a disk password is typed with at boot.
+    printf -v command 'sudo localectl --no-convert set-x11-keymap %q %q %q %q' "$layout" "$model" "$variant" "$new_options"
+    if execute_command "$command" "Set the login screen keyboard layout to $KEYBOARD_LAYOUT"; then
+        is_dry_run || print_message "Login screen keyboard layout set to $KEYBOARD_LAYOUT"
     fi
 }
