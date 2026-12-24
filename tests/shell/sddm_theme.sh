@@ -71,10 +71,11 @@ printf 'ok - theme pictures are downloaded when needed\n'
 reset_theme
 printf '[General]\nBackground="Backgrounds/a.jpg"\n' > "$theme/theme.conf"
 touch "$theme/metadata.desktop" "$theme/Main.qml"
+mkdir "$theme/Components"
 export CLONE_SOURCE="$theme" HSS_TEST_ETC_ROOT="$fixture/etc"
 installed="$fixture/themes/eucalyptus-drop"
 wallpaper="$fixture/hypr/wall0.png"
-mkdir -p "$fixture/themes" "$fixture/hypr" "$HSS_TEST_ETC_ROOT/sddm.conf.d"
+mkdir -p "$fixture/themes" "$fixture/run" "$fixture/hypr" "$HSS_TEST_ETC_ROOT/sddm.conf.d"
 printf 'wallpaper\n' > "$wallpaper"
 printf '#!/usr/bin/env bash\n' > "$fixture/bin/sddm"
 chmod +x "$fixture/bin/sddm"
@@ -87,7 +88,7 @@ configure() {
     # shellcheck source=setup.sh
     source "$repo_root/setup.sh"
     # shellcheck disable=SC2034 # Read by configure_sddm_theme.
-    SDDM_THEME_DIR=$installed HYPRLAND_WALLPAPER=$wallpaper
+    SDDM_THEME_DIR=$installed HYPRLAND_WALLPAPER=$wallpaper HSS_RUN_TMP_DIR=$fixture/run
     write_text_atomic() { :; }
     # The real step also creates /etc/sddm.conf.d.
     execute_command() {
@@ -125,14 +126,25 @@ configure
 expect_wallpaper "existing theme"
 printf 'ok - the Hyprland wallpaper becomes the login background\n'
 
-# An interrupted copy is replaced, and its content is kept aside.
-rm -- "$installed/metadata.desktop"
-printf 'mine\n' > "$installed/note"
-mkdir "$installed.new"
+[[ $(stat -c %a "$installed") == 755 ]] || fail "SDDM cannot read the theme"
+
+# An interrupted copy is completed without losing anything the user added.
+for part in metadata.desktop theme.conf Components; do
+  rm -r -- "${installed:?}/$part"
+  printf '[General]\nBackground="Backgrounds/mine.png"\n' > "$installed/theme.conf.user"
+  printf 'mine\n' > "$installed/Backgrounds/mine.png"
+  mkdir -p "$installed.new"
+  configure
+  [[ -e $installed/$part ]] || fail "$part still missing"
+  grep -q mine.png "$installed/theme.conf.user" || fail "user settings lost with $part"
+  [[ $(<"$installed/Backgrounds/mine.png") == mine ]] || fail "user picture lost with $part"
+  [[ -d $installed.new ]] || fail "unrelated directory deleted"
+  compgen -G "$installed.incomplete.*" >/dev/null || fail "incomplete theme deleted"
+  rm -rf -- "$installed".incomplete.*
+done
+rm -- "$installed/theme.conf.user"
 configure
-expect_wallpaper "incomplete theme"
-[[ -f $installed/metadata.desktop && ! -e $installed/note && ! -e $installed.new ]] || fail "incomplete theme kept"
-[[ $(cat "$installed".incomplete.*/note) == mine ]] || fail "incomplete theme deleted"
+expect_wallpaper "completed theme"
 printf 'ok - an incomplete theme is installed again\n'
 
 # Hyprland's picture is gone, but the theme still has its copy.

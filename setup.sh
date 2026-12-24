@@ -3302,12 +3302,11 @@ set_sddm_wallpaper() {
 }
 
 sddm_theme_complete() {
-    [ -f "$1/metadata.desktop" ] && [ -f "$1/Main.qml" ]
+    [ -f "$1/metadata.desktop" ] && [ -f "$1/Main.qml" ] && [ -f "$1/theme.conf" ] && [ -d "$1/Components" ]
 }
 
 clone_sddm_theme() {
     if sddm_theme_complete "$1"; then
-        print_message "SDDM theme already exists in Downloads directory, skipping clone."
         return 0
     fi
     print_message "Cloning SDDM Eucalyptus Drop theme..."
@@ -3327,17 +3326,8 @@ configure_sddm_theme() {
         return 0
     fi
 
-    # Create Downloads directory if it doesn't exist
-    local downloads_dir="$HOME/Downloads"
-    if [ ! -d "$downloads_dir" ]; then
-        if ! execute_command "mkdir -p '$downloads_dir'"; then
-            print_error "Failed to create Downloads directory."
-            track_config_status "SDDM Theme Setup" "$CROSS_MARK"
-            return 1
-        fi
-    fi
-
-    local clone_dir="$downloads_dir/eucalyptus-drop"
+    # A new directory for each run, so an interrupted clone is never reused.
+    local clone_dir="$HSS_RUN_TMP_DIR/eucalyptus-drop"
     if sddm_theme_complete "$SDDM_THEME_DIR"; then
         print_message "SDDM theme already exists in themes directory, skipping copy."
     else
@@ -3348,14 +3338,18 @@ configure_sddm_theme() {
         fi
         print_message "Installing SDDM theme..."
         # An interrupted copy keeps the temporary name, so the next run starts over.
-        local install_command="sudo rm -rf '$SDDM_THEME_DIR.new' && sudo cp -r '$clone_dir' '$SDDM_THEME_DIR.new'"
+        # Files the user added to an incomplete theme move along.
+        local install_command="new=\$(sudo mktemp -d '$SDDM_THEME_DIR.XXXXXX') && sudo chmod 755 \"\$new\""
+        local replace_command=""
         if [ -d "$SDDM_THEME_DIR" ]; then
             local incomplete_theme
             incomplete_theme="$SDDM_THEME_DIR.incomplete.$(date +%Y%m%d_%H%M%S)"
-            print_warning "The installed SDDM theme is incomplete. Moving it to $incomplete_theme."
-            install_command+=" && sudo mv -T '$SDDM_THEME_DIR' '$incomplete_theme'"
+            print_warning "The installed SDDM theme is incomplete. Keeping a copy in $incomplete_theme."
+            install_command+=" && sudo cp -a '$SDDM_THEME_DIR/.' \"\$new\""
+            replace_command="sudo mv -T '$SDDM_THEME_DIR' '$incomplete_theme' && "
         fi
-        if ! execute_command "$install_command && sudo mv -T '$SDDM_THEME_DIR.new' '$SDDM_THEME_DIR'"; then
+        install_command+=" && sudo cp -r '$clone_dir/.' \"\$new\""
+        if ! execute_command "$install_command && ${replace_command}sudo mv -T \"\$new\" '$SDDM_THEME_DIR'" "Install SDDM theme"; then
             print_error "Failed to copy SDDM theme to themes directory."
             track_config_status "SDDM Theme Setup" "$CROSS_MARK"
             return 1
@@ -3392,7 +3386,7 @@ configure_sddm_theme() {
 
     # Clean up downloaded theme
     if ! execute_command "rm -rf '$clone_dir'"; then
-        print_warning "Failed to clean up downloaded theme from Downloads directory."
+        print_warning "Failed to clean up the downloaded theme."
     fi
 
     print_message "SDDM theme configuration completed successfully."
