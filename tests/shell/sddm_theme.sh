@@ -181,15 +181,15 @@ STUB
 chmod +x "$fixture/bin/systemctl"
 export TARGET_LOG="$fixture/target.log"
 expect_target() {
-  local name=$1 expected=$2
+  local target_case=$1 expected_target=$2
   : > "$TARGET_LOG"
   (
     set +eu
     # shellcheck source=setup.sh
     source "$repo_root/setup.sh"
     enable_sddm
-  ) > "$fixture/out" 2>&1 || fail "$name: $(<"$fixture/out")"
-  [[ $(<"$TARGET_LOG") == "$expected" ]] || fail "$name: set '$(<"$TARGET_LOG")'"
+  ) > "$fixture/out" 2>&1 || fail "$target_case: $(<"$fixture/out")"
+  [[ $(<"$TARGET_LOG") == "$expected_target" ]] || fail "$target_case: set '$(<"$TARGET_LOG")'"
 }
 DEFAULT_TARGET=multi-user.target expect_target "text mode" graphical.target
 DEFAULT_TARGET=graphical.target expect_target "graphical mode" ""
