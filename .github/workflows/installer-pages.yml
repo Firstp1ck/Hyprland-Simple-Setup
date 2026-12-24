@@ -26,7 +26,7 @@ jobs:
       - name: Prepare installer
         run: |
           bash -n install.sh
-          install -D -m 0644 install.sh _site/i
+          install -D -m 0644 install.sh _site/install.sh
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
