@@ -74,6 +74,7 @@ Changes since `v0.6.0`.
 - Added a keyboard layout setting to the preflight screen, the setup prompt, and unattended runs (`KEYBOARD_LAYOUT_OVERRIDE`). It defaults to the layout the system uses now, or `us` if none is found.
 
 ### Changed
+- The login screen now shows the Hyprland wallpaper by default. An existing `theme.conf.user` is kept.
 - Hyprland now uses the Lua configuration rooted at `hyprland.lua`; retained `.conf` files are backups.
 - Role-aware Lua, Fish, Waybar, and Pyprland consumers now use generated `~/.config/hypr/roles.json` metadata and safe argument arrays.
 - Installer logs moved from `~/Hyprland-Simple-Setup.log` to `${XDG_STATE_HOME:-$HOME/.local/state}/hyprland-simple-setup/runs/<run-id>/log`.

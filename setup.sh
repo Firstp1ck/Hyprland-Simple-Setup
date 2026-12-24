@@ -3238,6 +3238,9 @@ hl.workspace_rule({ workspace = \"2\", monitor = \"$secondary\" })
     fi
 }
 
+SDDM_THEME_DIR=/usr/share/sddm/themes/eucalyptus-drop
+HYPRLAND_WALLPAPER=/usr/share/hypr/wall0.png
+
 theme_images_missing() {
     grep -qs '^version https://git-lfs' "$1"/Backgrounds/*
 }
@@ -3254,6 +3257,44 @@ fetch_sddm_theme_images() {
     execute_command "git -C '$theme_dir' lfs install --local && git -C '$theme_dir' lfs pull --include 'Backgrounds/*'" \
         "Download SDDM theme backgrounds" || return 1
     is_dry_run || ! theme_images_missing "$theme_dir"
+}
+
+# Shows Hyprland's wallpaper on the login screen. SDDM reads theme.conf.user after
+# theme.conf. Returns nonzero when the theme's own background stays in use.
+set_sddm_wallpaper() {
+    local override="$SDDM_THEME_DIR/theme.conf.user" picture="Backgrounds/${HYPRLAND_WALLPAPER##*/}" content tmp
+    printf -v content '[General]\nBackground="%s"' "$picture"
+    if [ -e "$override" ] && [ "$(<"$override")" != "$content" ]; then
+        print_message "Keeping your login screen settings in $override."
+        return 1
+    fi
+    # A dry run may come before Hyprland is installed.
+    if [ ! -f "$HYPRLAND_WALLPAPER" ] && ! is_dry_run; then
+        print_message "$HYPRLAND_WALLPAPER not found. Keeping the login theme's own background."
+        return 1
+    fi
+    # The settings file is written last, so without it the picture may be incomplete.
+    if [ ! -e "$override" ] || [ ! -f "$SDDM_THEME_DIR/$picture" ]; then
+        execute_command "sudo install -Dm644 '$HYPRLAND_WALLPAPER' '$SDDM_THEME_DIR/$picture'" \
+            "Copy Hyprland wallpaper to the login theme" || return 1
+    fi
+    [ ! -e "$override" ] || return 0
+    if is_dry_run; then
+        log_dry_run_operation "set_sddm_wallpaper" "Would create $override"
+        return 0
+    fi
+    make_tmp tmp sddm-theme.XXXXXX || return 1
+    printf '%s\n' "$content" > "$tmp"
+    execute_command "sudo install -m644 '$tmp' '$override'" "Use the Hyprland wallpaper on the login screen"
+}
+
+clone_sddm_theme() {
+    if [ -d "$1" ]; then
+        print_message "SDDM theme already exists in Downloads directory, skipping clone."
+        return 0
+    fi
+    print_message "Cloning SDDM Eucalyptus Drop theme..."
+    execute_command "git clone https://gitlab.com/Matt.Jolly/sddm-eucalyptus-drop.git '$1'" "Clone SDDM theme"
 }
 
 configure_sddm_theme() {
@@ -3278,35 +3319,30 @@ configure_sddm_theme() {
         fi
     fi
 
-    # Check if theme already exists in Downloads
-    if [ -d "$downloads_dir/eucalyptus-drop" ]; then
-        print_message "SDDM theme already exists in Downloads directory, skipping clone."
+    local clone_dir="$downloads_dir/eucalyptus-drop"
+    if [ -d "$SDDM_THEME_DIR" ]; then
+        print_message "SDDM theme already exists in themes directory, skipping copy."
     else
-        # Clone the theme repository
-        print_message "Cloning SDDM Eucalyptus Drop theme..."
-        if ! execute_command "git clone https://gitlab.com/Matt.Jolly/sddm-eucalyptus-drop.git '$downloads_dir/eucalyptus-drop'"; then
+        if ! clone_sddm_theme "$clone_dir"; then
             print_error "Failed to clone SDDM theme repository."
+            track_config_status "SDDM Theme Setup" "$CROSS_MARK"
+            return 1
+        fi
+        print_message "Installing SDDM theme..."
+        if ! execute_command "sudo cp -r '$clone_dir' '$SDDM_THEME_DIR'"; then
+            print_error "Failed to copy SDDM theme to themes directory."
             track_config_status "SDDM Theme Setup" "$CROSS_MARK"
             return 1
         fi
     fi
 
-    if ! fetch_sddm_theme_images "$downloads_dir/eucalyptus-drop"; then
-        print_warning "Could not download the SDDM theme backgrounds. The login screen will be plain."
-        record_warning "configure_sddm_theme" "SDDM theme backgrounds could not be downloaded"
-    fi
-
-    # Check if theme already exists in SDDM themes directory
-    if [ -d "/usr/share/sddm/themes/eucalyptus-drop" ] \
-        && ! theme_images_missing "/usr/share/sddm/themes/eucalyptus-drop"; then
-        print_message "SDDM theme already exists in themes directory, skipping copy."
-    else
-        # Copy the theme to SDDM themes directory
-        print_message "Installing SDDM theme..."
-        if ! execute_command "sudo cp -r '$downloads_dir/eucalyptus-drop' /usr/share/sddm/themes/"; then
-            print_error "Failed to copy SDDM theme to themes directory."
-            track_config_status "SDDM Theme Setup" "$CROSS_MARK"
-            return 1
+    # The theme's own pictures are a separate Git LFS download, needed only without the wallpaper.
+    if ! set_sddm_wallpaper && theme_images_missing "$SDDM_THEME_DIR"; then
+        if ! clone_sddm_theme "$clone_dir" \
+            || ! fetch_sddm_theme_images "$clone_dir" \
+            || ! execute_command "sudo cp -r '$clone_dir/Backgrounds' '$SDDM_THEME_DIR/'" "Install SDDM theme backgrounds"; then
+            print_warning "Could not download the SDDM theme backgrounds. The login screen will be plain."
+            record_warning "configure_sddm_theme" "SDDM theme backgrounds could not be downloaded"
         fi
     fi
 
@@ -3329,7 +3365,7 @@ configure_sddm_theme() {
     fi
 
     # Clean up downloaded theme
-    if ! execute_command "rm -rf '$downloads_dir/eucalyptus-drop'"; then
+    if ! execute_command "rm -rf '$clone_dir'"; then
         print_warning "Failed to clean up downloaded theme from Downloads directory."
     fi
 
