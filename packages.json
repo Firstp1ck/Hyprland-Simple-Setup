@@ -817,7 +817,7 @@
             "--enable-features=UseOzonePlatform"
           ],
           "editor_bin": "code",
-          "desktop_file": "visual-studio-code.desktop"
+          "desktop_file": "com.microsoft.VSCode.desktop"
         },
         {
           "package": "cursor-bin",

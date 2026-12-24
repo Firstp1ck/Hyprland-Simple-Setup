@@ -2783,6 +2783,12 @@ org.freedesktop.impl.portal.FileChooser = gtk
 
     local editor_desktop
     editor_desktop=$(role_field gui_editor desktop_file) || return 1
+    # visual-studio-code-bin renamed its desktop entry; older installs keep the old name.
+    if [ "$editor_desktop" = com.microsoft.VSCode.desktop ] \
+        && ! desktop_application_exists "$editor_desktop" \
+        && desktop_application_exists visual-studio-code.desktop; then
+        editor_desktop=visual-studio-code.desktop
+    fi
     if ! desktop_application_exists "$editor_desktop"; then
         print_warning "Selected editor desktop entry is unavailable: $editor_desktop"
         record_warning "configure_filepicker" "Selected editor desktop entry is unavailable: $editor_desktop"

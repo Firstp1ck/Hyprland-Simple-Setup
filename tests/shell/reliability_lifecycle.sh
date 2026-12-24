@@ -174,8 +174,16 @@ if grep -Fq 'org.freedesktop.impl.portal.FileChooser = kde' "$filepicker_config_
   printf 'not ok - file chooser still selects the KDE backend\n'
   exit 1
 fi
-[[ $(xdg-mime query default text/plain) == visual-studio-code.desktop ]]
-[[ $(xdg-mime query default application/x-shellscript) == visual-studio-code.desktop ]]
+# "xdg-mime query" can answer from the desktop cache, so read the stored default.
+grep -Fxq 'text/plain=visual-studio-code.desktop' "$XDG_CONFIG_HOME/mimeapps.list"
+grep -Fxq 'application/x-shellscript=visual-studio-code.desktop' "$XDG_CONFIG_HOME/mimeapps.list"
+cp "$filepicker_desktop_dir/visual-studio-code.desktop" "$filepicker_desktop_dir/com.microsoft.VSCode.desktop"
+update-desktop-database "$filepicker_desktop_dir"
+HSS_RELIABILITY_ACTION=filepicker \
+  "$repo_root/setup.sh" --test-scenario reliability >"$fixture/filepicker-renamed.out" 2>&1
+grep -Fxq 'text/plain=com.microsoft.VSCode.desktop' "$XDG_CONFIG_HOME/mimeapps.list"
+grep -Fxq 'application/x-shellscript=com.microsoft.VSCode.desktop' "$XDG_CONFIG_HOME/mimeapps.list"
+printf 'ok - the renamed VS Code desktop entry is preferred over the old one\n'
 if grep -Fq 'applications.menu' "$STUB_LOG"; then
   printf 'not ok - file chooser setup still mutates the system application menu\n'
   exit 1
