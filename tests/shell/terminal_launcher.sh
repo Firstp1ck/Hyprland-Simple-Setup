@@ -23,5 +23,11 @@ DRY_RUN=true "$repo_root/setup.sh" --test-scenario roles >"$fixture/out" 2>&1
 printf 'custom.desktop\nfoot.desktop\n' > "$list"
 "$repo_root/setup.sh" --test-scenario roles >"$fixture/out" 2>&1
 expect_list kitty.desktop custom.desktop foot.desktop
+[[ ! -e $XDG_CONFIG_HOME/hyprland-xdg-terminals.list ]] || { printf 'not ok - created a list for Hyprland alone\n' >&2; exit 1; }
 ROLE_TERMINAL=foot "$repo_root/setup.sh" --test-scenario roles >"$fixture/out" 2>&1
 expect_list foot.desktop kitty.desktop custom.desktop
+
+# xdg-terminal-exec prefers a list for the running desktop.
+printf 'org.kde.konsole.desktop\n' > "$XDG_CONFIG_HOME/hyprland-xdg-terminals.list"
+"$repo_root/setup.sh" --test-scenario roles >"$fixture/out" 2>&1
+list="$XDG_CONFIG_HOME/hyprland-xdg-terminals.list" expect_list kitty.desktop org.kde.konsole.desktop

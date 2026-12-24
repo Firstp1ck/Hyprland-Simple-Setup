@@ -2254,11 +2254,15 @@ configure_roles() {
     done
 
     # App launchers start Terminal=true entries through xdg-terminal-exec, which uses
-    # the first terminal in this list. Keep existing entries as fallbacks.
-    local terminals_list="${XDG_CONFIG_HOME:-$HOME/.config}/xdg-terminals.list" terminal_desktop terminals
+    # the first terminal in this list. Keep existing entries as fallbacks. A list for
+    # Hyprland alone takes precedence, so an existing one is updated as well.
+    local terminals_dir="${XDG_CONFIG_HOME:-$HOME/.config}" terminals_list terminal_desktop terminals
     terminal_desktop=$(role_field terminal desktop_file) || return 1
-    terminals=$(printf '%s\n' "$terminal_desktop"; grep -Fvx -- "$terminal_desktop" "$terminals_list" 2>/dev/null)
-    write_text_atomic "$terminals_list" "selected terminal for desktop entries" "$terminals"$'\n' || return 1
+    for terminals_list in "$terminals_dir/xdg-terminals.list" "$terminals_dir/hyprland-xdg-terminals.list"; do
+        [[ $terminals_list == */xdg-terminals.list || -e $terminals_list ]] || continue
+        terminals=$(printf '%s\n' "$terminal_desktop"; grep -Fvx -- "$terminal_desktop" "$terminals_list" 2>/dev/null)
+        write_text_atomic "$terminals_list" "selected terminal for desktop entries" "$terminals"$'\n' || return 1
+    done
 
     local waybar_files=(
         "$HOME/dotfiles/.config/waybar/config.jsonc"
