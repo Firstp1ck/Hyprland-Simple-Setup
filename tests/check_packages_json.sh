@@ -108,7 +108,7 @@ if ! jq -e '
       audio: ["alsa-utils", "ncpamixer", "pavucontrol", "pavucontrol-qt", "qastools"],
       launcher: ["bemenu", "fuzzel", "rofi", "tofi", "wofi"],
       agent: ["amp", "antigravity-cli", "claude-code", "codex-cli", "copilot-cli", "cursor-cli", "droid", "goose", "kilo", "kimi-code", "kiro-cli", "omp", "opencode", "pi"],
-      ade: ["antigravity", "opencode-desktop", "paseo-bin", "stably-orca-bin", "t3code-bin"]
+      ade: ["paseo-bin", "stably-orca-bin", "t3code-bin"]
     };
 
   . as $root
@@ -192,9 +192,7 @@ if ! jq -e '
       and (.roles.ade.options == [
         {package:"t3code-bin", source:"aur", executable:"t3code", args:[]},
         {package:"stably-orca-bin", source:"aur", executable:"stably-orca", args:[]},
-        {package:"paseo-bin", source:"aur", executable:"paseo-desktop", args:[]},
-        {package:"antigravity", source:"aur", executable:"antigravity", args:[]},
-        {package:"opencode-desktop", source:"pacman", executable:"opencode-desktop", args:[]}
+        {package:"paseo-bin", source:"aur", executable:"paseo-desktop", args:[]}
       ])
       and all($options[]; .package as $package | $root.package_descriptions[$package] | type == "string" and length > 0)
   )

@@ -416,5 +416,5 @@ while IFS=$'\t' read -r role package; do
   fixture=""
 done < <(jq -r '.roles | to_entries[] | .key as $role | .value.options[] | [$role, .package] | @tsv' "$repo_root/packages.json")
 
-[[ $count -eq 87 ]] || fail "expected 87 role cases, got $count"
-printf 'ok - 87 role options passed metadata and behavioral assertions\n'
+[[ $count -eq 85 ]] || fail "expected 85 role cases, got $count"
+printf 'ok - 85 role options passed metadata and behavioral assertions\n'

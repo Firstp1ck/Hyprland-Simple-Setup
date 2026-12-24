@@ -344,30 +344,6 @@ agent_record_executable() {
         '$current + {($id): $path}') || return 1
 }
 
-# OpenCode Desktop depends on the pacman package, so it can add a second copy even
-# when OpenCode is not a selected agent.
-report_duplicate_opencode() {
-    local candidate known message
-    local -a copies=() directories=()
-    [[ " ${ROLE_AGENT_PACKAGES:-} " == *' opencode '* || " ${ROLE_ADE_PACKAGES:-} " == *' opencode-desktop '* ]] || return 0
-    if declare -F is_dry_run >/dev/null && is_dry_run; then
-        return 0
-    fi
-    IFS=: read -ra directories <<< "$(agent_controlled_path)"
-    for candidate in "${AGENT_EXECUTABLES[opencode]:-}" "${directories[@]/%//opencode}" "$(command -v -- opencode)"; do
-        [[ $candidate == /* && -f $candidate && -x $candidate ]] || continue
-        for known in "${copies[@]}"; do
-            [[ ! $candidate -ef $known ]] || continue 2
-        done
-        copies+=("$candidate")
-    done
-    ((${#copies[@]} > 1)) || return 0
-    printf -v message '%s, ' "${copies[@]}"
-    message="OpenCode is installed more than once, and the versions can differ: ${message%, }"
-    print_warning "$message"
-    record_warning install_official_agents "$message"
-}
-
 install_official_agents() {
     local id resolved script log status other
     # shellcheck disable=SC2034 # Reset before rebuilding generated runtime JSON.

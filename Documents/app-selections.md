@@ -34,7 +34,7 @@ ROLE_DOCK_PACKAGES= \
 ROLE_AGENT= \
 ROLE_AGENT_PACKAGES= \
 ROLE_ADE=t3code-bin \
-ROLE_ADE_PACKAGES='t3code-bin opencode-desktop' \
+ROLE_ADE_PACKAGES='t3code-bin paseo-bin' \
 ./setup.sh
 ```
 
@@ -71,19 +71,15 @@ Changing a selection and rerunning setup rewrites the generated metadata and rol
 
 ## ADE desktop apps
 
-The optional `ade` role installs agentic development environments: desktop apps that run several coding agents side by side. It accepts any combination and defaults to None, because each app takes 180 to 900 MB.
+The optional `ade` role installs agentic development environments: desktop apps that run several agent CLIs, such as Claude Code and Codex, side by side. Apps tied to a single agent do not belong here. The role accepts any combination and defaults to None, because each app takes 500 to 900 MB.
 
 | Choice | Package | Source | Command |
 | --- | --- | --- | --- |
 | T3 Code | `t3code-bin` | AUR | `t3code` |
 | Orca (Stably AI) | `stably-orca-bin` | AUR | `stably-orca` |
 | Paseo | `paseo-bin` | AUR | `paseo-desktop` |
-| Antigravity 2.0 | `antigravity` | AUR | `antigravity` |
-| OpenCode Desktop | `opencode-desktop` | pacman | `opencode-desktop` |
 
-The pacman package `orca` is the GNOME screen reader, not this Orca. `paseo` is Paseo's command-line tool; `paseo-desktop` opens the app. All five run as native Wayland apps without extra arguments. Open them from the app launcher, or open the primary one with `~/.config/hypr/scripts/role_exec.sh ade`. Setup does not autostart them, sign in, or install the agents they control.
-
-OpenCode Desktop depends on the pacman package `opencode`. If the OpenCode agent is selected too, setup reuses that command instead of running the official installer. If another copy exists, for example in `~/.opencode/bin`, setup keeps it and lists both paths, also when only the desktop app is selected.
+The pacman package `orca` is the GNOME screen reader, not this Orca. `paseo` is Paseo's command-line tool; `paseo-desktop` opens the app. All three run as native Wayland apps without extra arguments. Open them from the app launcher, or open the primary one with `~/.config/hypr/scripts/role_exec.sh ade`. Setup does not autostart them, sign in, or install the agents they control.
 
 ## Startup errors
 

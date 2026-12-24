@@ -213,9 +213,6 @@
       "korganizer",
       "calcurse",
       "khal"
-    ],
-    "agent_desktop_apps": [
-      "opencode-desktop"
     ]
   },
   "aur_packages": {
@@ -254,8 +251,7 @@
     "agent_desktop_apps": [
       "t3code-bin",
       "stably-orca-bin",
-      "paseo-bin",
-      "antigravity"
+      "paseo-bin"
     ]
   },
   "package_descriptions": {
@@ -481,9 +477,7 @@
     "kimi-code": "Moonshot AI's terminal coding agent, started with kimi.",
     "t3code-bin": "T3 Code manages Codex, Claude Code and other installed agents in one window.",
     "stably-orca-bin": "Orca runs agents in parallel in separate Git worktrees; not the GNOME screen reader.",
-    "paseo-bin": "Paseo runs many agents in parallel, with an editor, terminals, diffs and a browser.",
-    "antigravity": "Google Antigravity 2.0 runs several agents at once; the Antigravity IDE is a separate app.",
-    "opencode-desktop": "Desktop app of OpenCode; also installs its terminal command from the Arch repositories."
+    "paseo-bin": "Paseo runs many agents in parallel, with an editor, terminals, diffs and a browser."
   },
   "required": {
     "pacman": [
@@ -1487,18 +1481,6 @@
           "package": "paseo-bin",
           "source": "aur",
           "executable": "paseo-desktop",
-          "args": []
-        },
-        {
-          "package": "antigravity",
-          "source": "aur",
-          "executable": "antigravity",
-          "args": []
-        },
-        {
-          "package": "opencode-desktop",
-          "source": "pacman",
-          "executable": "opencode-desktop",
           "args": []
         }
       ]

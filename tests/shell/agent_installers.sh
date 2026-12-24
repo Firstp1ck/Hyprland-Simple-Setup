@@ -235,42 +235,16 @@ install_official_agents
 [[ $(wc -l < "$HOME/curl.log") -eq curl_lines ]]
 printf 'ok - verified existing executables are reused without download or execution\n'
 
-# Keeps an OpenCode installed on the host out of the result.
-mkdir "$fixture/log-tools"
-ln -s "$(command -v date)" "$(command -v uname)" "$fixture/log-tools/"
-duplicate_report() { PATH="$bin:$fixture/log-tools" report_duplicate_opencode; }
-export ROLE_AGENT=opencode ROLE_AGENT_PACKAGES=opencode
-install_official_agents
-[[ -z $(duplicate_report) ]]
+mv "$HOME/.opencode/bin/opencode" "$fixture/opencode-official"
 printf '#!/bin/sh\nexit 0\n' > "$bin/opencode"
 chmod 700 "$bin/opencode"
-install_official_agents
-[[ $(duplicate_report) == *'installed more than once'* ]]
-# The desktop app alone also brings the pacman copy.
-export ROLE_AGENT='' ROLE_AGENT_PACKAGES='' ROLE_ADE_PACKAGES=opencode-desktop
-install_official_agents
-duplicate_report > "$fixture/duplicate.log"
-grep -Fq "$HOME/.opencode/bin/opencode, $bin/opencode" "$fixture/duplicate.log"
-[[ ${SUMMARY_WARNINGS[*]} == *'OpenCode is installed more than once'* ]]
-export ROLE_ADE_PACKAGES=
-[[ -z $(duplicate_report) ]]
 export ROLE_AGENT=opencode ROLE_AGENT_PACKAGES=opencode
-mv "$HOME/.opencode/bin/opencode" "$fixture/opencode-official"
-install_official_agents > "$fixture/reuse.log"
-grep -Fq "Reusing existing opencode executable: $bin/opencode" "$fixture/reuse.log"
-[[ -z $(duplicate_report) ]]
-mkdir "$fixture/local-bin"
-cp "$bin/opencode" "$fixture/local-bin/opencode"
-[[ $(HSS_AGENT_SYSTEM_PATH="$fixture/local-bin:$bin" duplicate_report) == *"$fixture/local-bin/opencode"* ]]
-ln -s "$bin/opencode" "$HOME/.opencode/bin/opencode"
-install_official_agents
-[[ -z $(duplicate_report) ]]
-rm -f "$HOME/.opencode/bin/opencode"
-[[ $(wc -l < "$HOME/curl.log") -eq curl_lines ]]
+PATH=$bin agent_resolve_executable opencode > "$fixture/resolved"
+[[ $(<"$fixture/resolved") == "$bin/opencode" ]]
 rm -f "$bin/opencode"
 mv "$fixture/opencode-official" "$HOME/.opencode/bin/opencode"
 export ROLE_AGENT=pi ROLE_AGENT_PACKAGES=$all_agents
-printf 'ok - OpenCode from pacman is reused, and a second copy is reported\n'
+printf 'ok - OpenCode from pacman is reused\n'
 
 mv "$HOME/.local/bin/pi" "$fixture/pi-version-one"
 ln -s "$fixture/pi-version-one" "$HOME/.local/bin/pi"

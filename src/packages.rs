@@ -977,7 +977,7 @@ mod tests {
                 .values()
                 .map(|role| role.options.len())
                 .sum::<usize>(),
-            87
+            85
         );
     }
 

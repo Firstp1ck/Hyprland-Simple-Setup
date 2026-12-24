@@ -3575,7 +3575,6 @@ main() {
         record_hard_failure "install_official_agents" "Approved installer metadata validation failed"
         return 1
     }
-    report_duplicate_opencode
     update_configs
     set_shell_language_config || {
         print_error "Failed to configure selected shell languages"

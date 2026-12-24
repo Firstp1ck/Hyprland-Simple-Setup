@@ -1398,7 +1398,7 @@ fn application_type_description(role: &str) -> &'static str {
             "Installs optional terminal coding agents from their official scripts. Startup troubleshooting needs Pi, OpenCode, Claude Code, Codex or Cursor as primary."
         }
         "ade" => {
-            "Agentic development environments: large desktop apps that run several coding agents side by side."
+            "Agent environments: large desktop apps that run several agent CLIs, such as Claude Code and Codex, side by side."
         }
         _ => "Select the applications used for this desktop role.",
     }

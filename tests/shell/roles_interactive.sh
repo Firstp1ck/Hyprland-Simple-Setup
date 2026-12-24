@@ -8,7 +8,7 @@ fixture=$(mktemp -d)
 trap 'rm -rf -- "$fixture"' EXIT
 setup_role_fixture "$fixture"
 
-input=$'1 2\n2\n\n4 5\n1\n\n2\n1 2 5\n3\n2\n\n0\n3\n2\n4\n3\n\n5\n3\n0\n1 5\n2\n3\n'
+input=$'1 2\n2\n\n4 5\n1\n\n2\n1 2 5\n3\n2\n\n0\n3\n2\n4\n3\n\n5\n3\n0\n1 3\n2\n3\n'
 output=$(printf '%s' "$input" | NON_INTERACTIVE=false "$repo_root/setup.sh" --test-scenario roles)
 grep -Fq 'Select Browser:' <<<"$output"
 grep -Fq 'Choose the primary Browser:' <<<"$output"
@@ -40,8 +40,8 @@ jq -e '
   and .roles.launcher.package == "fuzzel"
   and .roles.agent == null and .selected.agent == []
   and .agent_executables == {}
-  and .roles.ade.package == "opencode-desktop"
-  and ([.selected.ade[].package] == ["t3code-bin", "opencode-desktop"])
+  and .roles.ade.package == "paseo-bin"
+  and ([.selected.ade[].package] == ["t3code-bin", "paseo-bin"])
 ' "$roles_file" >/dev/null
 printf 'ok - interactive setup supports single, multiple, optional None, and primary choices\n'
 
