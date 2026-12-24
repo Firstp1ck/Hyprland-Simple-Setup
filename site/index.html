@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Install Hyprland Simple Setup on Arch Linux or EndeavourOS and watch the first-login walkthrough.">
+  <title>Hyprland Simple Setup</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --base: #191726;
+      --surface: #232136;
+      --border: #514c6e;
+      --text: #e0def4;
+      --muted: #b6b2ce;
+      --accent: #b9f2ff;
+      --mono: "JetBrains Mono", ui-monospace, "DejaVu Sans Mono", monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: radial-gradient(ellipse at top right, #2c2a44, transparent 54rem), var(--base);
+      color: var(--text);
+      font: 1rem/1.55 system-ui, sans-serif;
+    }
+
+    .wrap {
+      width: min(100% - 2rem, 56rem);
+      margin-inline: auto;
+    }
+
+    header {
+      border-block-end: 1px solid var(--border);
+    }
+
+    header .wrap {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem 1rem;
+      padding-block: 0.8rem;
+    }
+
+    .platform {
+      color: var(--muted);
+      font: 0.81rem/1.5 var(--mono);
+    }
+
+    a {
+      color: var(--accent);
+      text-underline-offset: 0.24em;
+    }
+
+    header a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 2.75rem;
+    }
+
+    main {
+      padding-block: clamp(2.5rem, 7vw, 4.75rem) 3.25rem;
+    }
+
+    h1, h2, p { margin: 0; }
+
+    h1 {
+      font-size: clamp(2.55rem, 7vw, 4.7rem);
+      font-weight: 730;
+      letter-spacing: -0.05em;
+      line-height: 1;
+      text-wrap: balance;
+    }
+
+    .intro {
+      max-width: 57ch;
+      margin-block-start: 1rem;
+      color: var(--muted);
+      font-size: 1.075rem;
+    }
+
+    .command {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.8rem 1rem;
+      margin-block-start: 1.55rem;
+      padding: 0.9rem;
+      border: 1px solid var(--border);
+      border-inline-start: 3px solid var(--accent);
+      border-radius: 0.6rem;
+      background: var(--surface);
+    }
+
+    code {
+      flex: 1 1 33rem;
+      min-width: 0;
+      overflow-wrap: anywhere;
+      font: 0.93rem/1.6 var(--mono);
+    }
+
+    button {
+      min-height: 2.75rem;
+      padding: 0.55rem 0.85rem;
+      border: 0;
+      border-radius: 0.35rem;
+      background: var(--accent);
+      color: var(--base);
+      cursor: pointer;
+      font: 650 0.9rem/1.2 system-ui, sans-serif;
+    }
+
+    button:hover { background: #dbf9ff; }
+    button[aria-disabled="true"] { cursor: progress; }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 4px;
+    }
+
+    .note {
+      margin-block-start: 0.6rem;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .status:not(:empty) { margin-inline-start: 0.55rem; }
+
+    .demo {
+      margin-block-start: 2.65rem;
+      padding-block-start: 1.4rem;
+      border-block-start: 1px solid var(--border);
+    }
+
+    .demo-heading {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.25rem 1rem;
+      margin-block-end: 0.75rem;
+    }
+
+    h2 { font-size: 1.3rem; }
+
+    video {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border: 1px solid var(--border);
+      border-radius: 0.6rem;
+      background: var(--surface);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <span class="platform">Arch Linux / EndeavourOS</span>
+      <a href="https://github.com/Firstp1ck/Hyprland-Simple-Setup">View on GitHub</a>
+    </div>
+  </header>
+  <main class="wrap">
+    <h1>Hyprland Simple Setup</h1>
+    <p class="intro">Run the installer in a terminal to set up Hyprland and choose your desktop apps.</p>
+    <div class="command">
+      <code id="install-command">curl -fsSL https://hss.firstpick.dev/install.sh | bash</code>
+      <button id="copy-command" type="button" hidden>Copy command</button>
+    </div>
+    <p class="note">
+      <a href="https://github.com/Firstp1ck/Hyprland-Simple-Setup/blob/main/install.sh">View installer source</a>
+      <span class="status" id="copy-status" role="status"></span>
+    </p>
+
+    <section class="demo" aria-labelledby="demo-title">
+      <div class="demo-heading">
+        <h2 id="demo-title">Installation and first login</h2>
+        <span class="platform">4:49 · Silent walkthrough</span>
+      </div>
+      <video controls playsinline preload="none" poster="./demo-poster.png" aria-labelledby="demo-title">
+        <source src="./demo.mp4" type="video/mp4">
+        <a href="./demo.mp4">Download the walkthrough</a>
+      </video>
+    </section>
+  </main>
+  <script>
+    const command = document.querySelector("#install-command");
+    const copyButton = document.querySelector("#copy-command");
+    const copyStatus = document.querySelector("#copy-status");
+
+    copyButton.hidden = false;
+    copyButton.addEventListener("click", async () => {
+      if (copyButton.getAttribute("aria-disabled") === "true") return;
+      copyButton.setAttribute("aria-disabled", "true");
+      copyStatus.textContent = "Copying…";
+
+      try {
+        await navigator.clipboard.writeText(command.textContent);
+        copyStatus.textContent = "Command copied.";
+      } catch {
+        copyStatus.textContent = "Select and copy the command manually.";
+      } finally {
+        copyButton.removeAttribute("aria-disabled");
+      }
+    });
+  </script>
+</body>
+</html>
