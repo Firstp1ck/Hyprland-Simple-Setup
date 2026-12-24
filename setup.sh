@@ -3227,6 +3227,24 @@ hl.workspace_rule({ workspace = \"2\", monitor = \"$secondary\" })
     fi
 }
 
+theme_images_missing() {
+    grep -qs '^version https://git-lfs' "$1"/Backgrounds/*
+}
+
+# The theme keeps its backgrounds in Git LFS. A plain clone contains only small
+# text pointers, and SDDM then shows a grey background.
+fetch_sddm_theme_images() {
+    local theme_dir="$1"
+    theme_images_missing "$theme_dir" || return 0
+    if ! command -v git-lfs >/dev/null 2>&1; then
+        distro_install git-lfs || return 1
+    fi
+    # Without a local install, "git lfs pull" leaves the pointers in place.
+    execute_command "git -C '$theme_dir' lfs install --local && git -C '$theme_dir' lfs pull --include 'Backgrounds/*'" \
+        "Download SDDM theme backgrounds" || return 1
+    is_dry_run || ! theme_images_missing "$theme_dir"
+}
+
 configure_sddm_theme() {
     announce_step "Configuring SDDM Theme"
 
@@ -3262,8 +3280,14 @@ configure_sddm_theme() {
         fi
     fi
 
+    if ! fetch_sddm_theme_images "$downloads_dir/eucalyptus-drop"; then
+        print_warning "Could not download the SDDM theme backgrounds. The login screen will be plain."
+        record_warning "configure_sddm_theme" "SDDM theme backgrounds could not be downloaded"
+    fi
+
     # Check if theme already exists in SDDM themes directory
-    if [ -d "/usr/share/sddm/themes/eucalyptus-drop" ]; then
+    if [ -d "/usr/share/sddm/themes/eucalyptus-drop" ] \
+        && ! theme_images_missing "/usr/share/sddm/themes/eucalyptus-drop"; then
         print_message "SDDM theme already exists in themes directory, skipping copy."
     else
         # Copy the theme to SDDM themes directory
