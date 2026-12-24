@@ -41,6 +41,21 @@ is_git_repo_dir() {
   [[ -d "$dir/.git" ]] && git -C "$dir" rev-parse --is-inside-work-tree >/dev/null 2>&1
 }
 
+bootstrap_source="${BASH_SOURCE[0]:-}"
+
+launch_setup() {
+  local terminal_input
+
+  # When Bash reads this script from a pipe, setup needs the controlling terminal for prompts.
+  if [[ -z "$bootstrap_source" && ! -v BASH_EXECUTION_STRING && ! -t 0 &&
+        "${NON_INTERACTIVE:-false}" != true ]] &&
+     { exec {terminal_input}</dev/tty; } 2>/dev/null; then
+    exec "$@" <&"$terminal_input" {terminal_input}<&-
+  fi
+
+  exec "$@"
+}
+
 default_repo="https://github.com/firstp1ck/Hyprland-Simple-Setup.git"
 repo="${HSS_REPO:-$default_repo}"
 ref="${HSS_REF:-main}"
@@ -113,7 +128,7 @@ fi
 if [[ "$prefer_tui" == "true" ]]; then
   if command -v hyprland-simple-setup >/dev/null 2>&1; then
     print "Launching TUI: hyprland-simple-setup"
-    exec hyprland-simple-setup
+    launch_setup hyprland-simple-setup
   else
     warn "TUI requested but 'hyprland-simple-setup' not found in PATH. Falling back to setup.sh."
   fi
@@ -122,5 +137,5 @@ fi
 [[ -f "$dir/setup.sh" ]] || die "Expected installer not found: $dir/setup.sh"
 
 print "Running: bash \"$dir/setup.sh\" ${setup_args[*]:-}"
-exec bash "$dir/setup.sh" "${setup_args[@]}"
+launch_setup bash "$dir/setup.sh" "${setup_args[@]}"
 
