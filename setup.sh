@@ -2467,11 +2467,15 @@ remove_stale_download_dirs() {
     done < <(pacman-conf CacheDir 2>/dev/null)
     [ ${#cache_dirs[@]} -gt 0 ] || return 0
 
-    printf -v command '[ -e %q ] || sudo find' "$lock_file"
+    # Hold pacman's lock meanwhile: a pacman that starts now would create such a directory.
+    # shellcheck disable=SC2016 # Expanded by the inner shell.
+    printf -v command 'sudo bash -c %q _ %q' \
+        'lock=$1; shift; set -C; { : > "$lock"; } 2>/dev/null || exit 0; trap "rm -f -- \"\$lock\"" EXIT
+        find "$@" -mindepth 1 -maxdepth 1 -type d -name "download-*" -empty -delete' "$lock_file"
     for dir in "${cache_dirs[@]}"; do
         printf -v command '%s %q' "$command" "$dir"
     done
-    execute_command "$command -mindepth 1 -maxdepth 1 -type d -name 'download-*' -empty -delete" \
+    execute_command "$command" \
         "Remove empty pacman download directories"
 }
 

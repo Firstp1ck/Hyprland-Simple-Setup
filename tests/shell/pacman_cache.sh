@@ -72,6 +72,18 @@ run_remove_cache >/dev/null 2>&1
 [[ -d $CACHE_ONE/download-empty && -d $CACHE_TWO/download-empty ]] || fail "removed while pacman holds the lock"
 rm -- "$DB_PATH/db.lck"
 
+[[ ! -e $DB_PATH/db.lck ]] || fail "cleanup left pacman's lock behind"
+
+# A pacman that starts during the cleanup finds the database locked.
+# shellcheck disable=SC2016 # Expanded by the stub.
+printf '#!/usr/bin/env bash\n[[ ! -e $DB_PATH/db.lck ]] || : > "$DB_PATH/was-locked"\nexec %q "$@"\n' "$(command -v find)" > "$bin/find"
+chmod +x "$bin/find"
+reset_cache
+run_remove_cache >/dev/null 2>&1
+[[ -e $DB_PATH/was-locked ]] || fail "cleanup runs without pacman's lock"
+[[ ! -e $DB_PATH/db.lck ]] || fail "cleanup left pacman's lock behind"
+rm -- "$bin/find"
+
 reset_cache
 DRY_RUN=true run_remove_cache >/dev/null 2>&1
 [[ -d $CACHE_ONE/download-empty && -d $CACHE_TWO/download-empty ]] || fail "dry run removed directories"
