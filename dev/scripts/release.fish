@@ -135,18 +135,6 @@ function get_current_version
     grep -m1 '^version = ' "$REPO_DIR/Cargo.toml" | sed 's/version = "\(.*\)"/\1/'
 end
 
-function is_prerelease_version
-    # Returns 0 (true) if version is < 1.0.0 (prerelease)
-    # Returns 1 (false) if version is >= 1.0.0 (stable)
-    set -l ver_str $argv[1]
-    set -l major (string split '.' $ver_str)[1]
-    if test "$major" -lt 1 2>/dev/null
-        return 0
-    else
-        return 1
-    end
-end
-
 function is_major_or_minor_change
     # Returns 0 (true) if major or minor version changed (not just patch)
     # Returns 1 (false) if only patch version changed

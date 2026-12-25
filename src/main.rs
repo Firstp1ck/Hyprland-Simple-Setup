@@ -268,11 +268,6 @@ struct AppState {
     // Right-pane focus and cursor for live category filter in package selector
     ms_focus_right: bool,
     ms_cursor_filter: usize,
-    // Optional category filters (None = all). When Some, only listed categories are shown. (kept for backward-compat / future persistence)
-    #[allow(dead_code)]
-    pacman_filter_cats: Option<HashSet<String>>,
-    #[allow(dead_code)]
-    aur_filter_cats: Option<HashSet<String>>,
     // Working sets for live category filter in package selector
     pacman_filter_working: HashSet<String>,
     aur_filter_working: HashSet<String>,
@@ -377,8 +372,6 @@ impl AppState {
             ms_cursor: 0,
             ms_focus_right: false,
             ms_cursor_filter: 0,
-            pacman_filter_cats: None,
-            aur_filter_cats: None,
             pacman_filter_working: HashSet::new(),
             aur_filter_working: HashSet::new(),
             user_added: Vec::new(),
@@ -447,11 +440,6 @@ impl AppState {
             show_info(&mut s, "Startup checks", startup_warnings);
         }
         s
-    }
-
-    #[allow(dead_code)]
-    fn selected_index(&self) -> usize {
-        self.list_state.selected().unwrap_or(0)
     }
 
     fn push_log_line(&mut self, line: impl Into<String>) {
@@ -2755,12 +2743,6 @@ fn handle_key_event(app: &mut AppState, key: KeyEvent) -> Result<bool> {
     Ok(false)
 }
 
-// With a single menu entry, selection logic not required; keep a noop to avoid accidental calls
-#[allow(dead_code)]
-fn move_selection(_app: &mut AppState, _delta: isize) {}
-
-// run_selected_action no longer needed; start directly from Preflight
-
 fn spawn_setup(app: &mut AppState, flags: &[&str]) -> Result<()> {
     if let Some(reason) = package_start_blocker(app) {
         bail!("setup cannot start: {reason}");
@@ -3009,9 +2991,6 @@ fn spawn_setup(app: &mut AppState, flags: &[&str]) -> Result<()> {
     // Detach handles; process output is already streamed
     Ok(())
 }
-
-#[allow(dead_code)]
-fn kill_child(_app: &mut AppState) {}
 
 fn resolve_setup_script_path() -> Option<PathBuf> {
     if let Ok(p) = std::env::var("HYPR_SETUP_PATH") {

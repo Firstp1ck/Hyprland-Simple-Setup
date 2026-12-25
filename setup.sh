@@ -60,7 +60,6 @@ declare -a DRY_RUN_OPERATIONS=()
 SHELL_LANGUAGE_CHOICE=""
 SETUP_DIR=Hyprland-Simple-Setup
 PACKAGE_REGISTRY=""
-ROLE_DATA_FILE=""
 ROLE_SELECTIONS_LOADED=false
 PACKAGE_SELECTIONS_PREPARED=false
 SELECTED_PACKAGES_VERIFIED=false
@@ -718,28 +717,6 @@ distro_install() {
     esac
 }
 
-# Check if all packages of a pacman group are installed (e.g., base-devel)
-is_pacman_group_installed() {
-    local group="$1"
-    # Only applicable on Arch-based systems with pacman
-    if ! command -v pacman >/dev/null 2>&1; then
-        return 1
-    fi
-    # Get group members
-    local pkgs
-    pkgs=$(pacman -Sgq "$group" 2>/dev/null) || return 1
-    # If no packages found for the group, treat as not installed
-    [ -z "$pkgs" ] && return 1
-    # Verify each package is installed
-    local pkg
-    for pkg in $pkgs; do
-        if ! pacman -Qq "$pkg" &>/dev/null; then
-            return 1
-        fi
-    done
-    return 0
-}
-
 # An empty wallpaper monitor list intentionally selects hyprpaper's fallback target.
 ensure_wallpaper_monitors() {
     local wallpaper_lua="${1:-$HOME/.config/hypr/sources_specific/change_wallpaper.lua}"
@@ -750,12 +727,6 @@ ensure_wallpaper_monitors() {
     if [ -z "$current_line" ] || echo "$current_line" | grep -qE 'monitors[[:space:]]*=[[:space:]]*\{[[:space:]]*\}'; then
         print_message "No explicit wallpaper monitors configured; using the hyprpaper fallback target."
     fi
-}
-
-# Get ALL Hyprland monitor names (one per line).
-get_all_hypr_monitors() {
-    command -v hyprctl >/dev/null 2>&1 || return 1
-    hyprctl monitors 2>/dev/null | awk '/^[[:space:]]*Monitor /{print $2}'
 }
 
 # Ensure Hyprland has its documented fallback rule when no explicit monitor setup exists.
@@ -1922,26 +1893,6 @@ replace_config_line() {
     ' "$file" > "$tmp" && role_write_file "$file" "$tmp" "$reason"
 }
 
-replace_literal_assignment() {
-    local file=$1 name=$2 replacement=$3 reason=$4 tmp
-    [ -f "$file" ] || return 0
-    if is_dry_run; then
-        write_file_atomic "$file" /dev/null "$reason"
-        return 0
-    fi
-    make_tmp tmp role-edit.XXXXXX || return 1
-    HSS_REPLACEMENT=$replacement awk -v name="$name" '
-        BEGIN { replacement = ENVIRON["HSS_REPLACEMENT"] }
-        index($0, name) == 1 && substr($0, length(name) + 1) ~ /^[[:space:]]*=/ {
-            if (!replaced) print replacement
-            replaced = 1
-            next
-        }
-        { print }
-        END { if (!replaced) print replacement }
-    ' "$file" > "$tmp" && role_write_file "$file" "$tmp" "$reason"
-}
-
 replace_exact_trimmed_line() {
     local file=$1 original=$2 replacement=$3 reason=$4 tmp status=0
     [ -f "$file" ] || return 0
@@ -2091,7 +2042,6 @@ generate_roles_json() {
         | walk(if type == "string" and startswith("{HOME}/") then $home + ltrimstr("{HOME}") else . end)
     ' "$PACKAGE_REGISTRY") || return 1
 
-    ROLE_DATA_FILE=$runtime_file
     if is_dry_run; then
         write_file_atomic "$source_file" /dev/null "selected runtime role metadata"
         write_file_atomic "$runtime_file" /dev/null "selected runtime role metadata"
@@ -2117,16 +2067,6 @@ role_command_json() {
         | @sh
         | @json
     '
-}
-
-runtime_role_command() {
-    local role=$1 field=${2:-args}
-    jq -er --arg role "$role" --arg field "$field" '
-        .roles[$role]
-        | [.executable] + (.[$field] // [])
-        | @sh
-        | @json
-    ' "$ROLE_DATA_FILE"
 }
 
 configure_roles() {
