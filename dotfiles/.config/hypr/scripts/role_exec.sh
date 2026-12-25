@@ -13,6 +13,7 @@ if [[ $role == launcher ]]; then
   exec "$HOME/.config/hypr/scripts/menu_exec.sh" "$@"
 fi
 if [[ $role == bar || $role == dock ]]; then
+  # shellcheck source=dotfiles/.config/hypr/scripts/app_log.sh
   source "$(dirname -- "${BASH_SOURCE[0]}")/app_log.sh"
   hss_start_app_log "$role"
 fi
@@ -30,8 +31,12 @@ option=$(jq -ce --arg role "$role" '.roles[$role]' "$roles_file") || {
   fi
 }
 
-if [[ $(jq -r '.package' <<<"$option") == nwg-panel && ( $role == bar || $role == dock ) ]]; then
+package=$(jq -r '.package' <<<"$option")
+if [[ $package == nwg-panel && ( $role == bar || $role == dock ) ]]; then
   exec "$HOME/.config/hypr/scripts/nwg_panel.sh" "$role" "$@"
+fi
+if [[ $role == wallpaper_picker && ${1:-} == start && $package != quickshell-wallpaper ]]; then
+  exit 0
 fi
 
 executable=$(jq -er '.executable' <<<"$option")

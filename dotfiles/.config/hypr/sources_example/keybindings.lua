@@ -24,7 +24,7 @@ bind(main_mod .. " + C", "Open Preferred Editor", hl.dsp.exec_cmd(apps.editor))
 bind(main_mod .. " + J", "Open Preferred Color Picker", hl.dsp.exec_cmd(apps.color_picker))
 bind(main_mod .. " + K", "Open Preferred Calendar", hl.dsp.exec_cmd(apps.calendar))
 bind(main_mod .. " + " .. enter, "Open Calculator", hl.dsp.exec_cmd(apps.calculator))
-bind(main_mod .. " + CTRL + W", "Open Waypaper", hl.dsp.exec_cmd("waypaper"))
+bind(main_mod .. " + CTRL + W", "Open Wallpaper Picker", hl.dsp.exec_cmd(string.format("%q wallpaper_picker", apps.hyprscripts .. "/role_exec.sh")))
 bind(main_mod .. " + " .. less, "Notification action", hl.dsp.exec_cmd(apps.hyprscripts .. "/notification_control.sh toggle"))
 bind(main_mod .. " + SHIFT + W", "Open ArchWiki Locally", hl.dsp.exec_cmd(apps.browser .. " /usr/share/doc/arch-wiki/html/en/Table_of_contents.html"))
 

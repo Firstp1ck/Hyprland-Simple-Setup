@@ -84,10 +84,12 @@ install_quickshell_appimages() {
         [music]=quickshell-music
         [calendar]=quickshell-calendar
         [launcher]=quickshell-launcher
+        [wallpaper]=quickshell-wallpaper
     )
     [[ $ROLE_BAR != waybar ]] || apps+=(keybindings music calendar)
     [[ $ROLE_CALENDAR != quickshell-calendar ]] || append_unique apps calendar
     [[ $ROLE_LAUNCHER != quickshell-launcher ]] || apps+=(launcher)
+    [[ $ROLE_WALLPAPER_PICKER != quickshell-wallpaper ]] || apps+=(wallpaper)
     ((${#apps[@]})) || return 0
     if [[ $(uname -m) != x86_64 ]]; then
         record_skipped install_quickshell_appimages "Quickshell AppImages are available for x86-64 only"

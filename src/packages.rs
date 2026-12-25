@@ -5,7 +5,7 @@ use std::path::Path;
 use anyhow::{Context, Result, bail};
 use serde::Deserialize;
 
-pub const ROLE_ORDER: [&str; 18] = [
+pub const ROLE_ORDER: [&str; 19] = [
     "browser",
     "shell",
     "terminal",
@@ -22,6 +22,7 @@ pub const ROLE_ORDER: [&str; 18] = [
     "network",
     "audio",
     "launcher",
+    "wallpaper_picker",
     "agent",
     "ade",
 ];
@@ -429,6 +430,18 @@ impl RoleSelection {
         }
     }
 
+    pub fn restore_wallpaper_picker(&mut self, registry: &PackagesRoot, saved: &str) {
+        let Ok(roles) = serde_json::from_str::<serde_json::Value>(saved) else {
+            return;
+        };
+        if let Some(package) = roles["roles"]["wallpaper_picker"]["package"].as_str()
+            && self.selected_package("wallpaper_picker") != Some(package)
+        {
+            // Older or unrecognized metadata leaves the registry default selected.
+            let _ = self.toggle_member(registry, "wallpaper_picker", package);
+        }
+    }
+
     #[cfg(test)]
     fn empty() -> Self {
         Self {
@@ -668,10 +681,12 @@ fn validate_option(role_name: &str, option: &RoleOption) -> Result<()> {
             )?;
         }
         "multiplexer" | "file_manager" | "tui_file_manager" | "notifications" | "bar" | "dock"
-        | "calendar" | "bluetooth" | "network" | "audio" | "ade" => reject_fields(
-            option,
-            &["class", "shell_path", "editor_bin", "desktop_file", "dmenu"],
-        )?,
+        | "calendar" | "bluetooth" | "network" | "audio" | "wallpaper_picker" | "ade" => {
+            reject_fields(
+                option,
+                &["class", "shell_path", "editor_bin", "desktop_file", "dmenu"],
+            )?
+        }
         _ => bail!("unknown role {role_name}"),
     }
     Ok(())
@@ -965,7 +980,7 @@ mod tests {
                 .into_iter()
                 .filter(|role| registry.roles[*role].selection == SelectionKind::Single)
                 .count(),
-            9
+            10
         );
         assert_eq!(
             ROLE_ORDER
@@ -979,7 +994,7 @@ mod tests {
                 .into_iter()
                 .filter(|role| registry.roles[*role].required)
                 .count(),
-            13
+            14
         );
         assert_eq!(
             registry
@@ -987,7 +1002,52 @@ mod tests {
                 .values()
                 .map(|role| role.options.len())
                 .sum::<usize>(),
-            87
+            89
+        );
+    }
+
+    #[test]
+    fn wallpaper_picker_defaults_and_restores_saved_waypaper() {
+        let registry = shipped_registry();
+        let mut selection = RoleSelection::defaults(&registry);
+        for saved in [
+            r#"{"roles":{}}"#,
+            r#"{"roles":{"wallpaper_picker":{"package":"unknown"}}}"#,
+        ] {
+            selection.restore_wallpaper_picker(&registry, saved);
+            assert_eq!(
+                selection.selected_package("wallpaper_picker"),
+                Some("quickshell-wallpaper")
+            );
+        }
+        assert!(
+            selection
+                .selected_install_packages(&registry, PackageSource::Pacman)
+                .contains("python-pillow")
+        );
+        assert!(
+            !selection
+                .selected_install_packages(&registry, PackageSource::Aur)
+                .contains("waypaper-git")
+        );
+
+        selection.restore_wallpaper_picker(
+            &registry,
+            r#"{"roles":{"wallpaper_picker":{"package":"waypaper-git"}}}"#,
+        );
+        assert_eq!(
+            selection.selected_package("wallpaper_picker"),
+            Some("waypaper-git")
+        );
+        assert!(
+            selection
+                .selected_install_packages(&registry, PackageSource::Aur)
+                .contains("waypaper-git")
+        );
+        assert!(
+            !selection
+                .selected_install_packages(&registry, PackageSource::Pacman)
+                .contains("python-pillow")
         );
     }
 

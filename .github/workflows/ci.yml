@@ -42,6 +42,8 @@ jobs:
             dotfiles/.config/hypr/scripts/float_calendar.sh
             dotfiles/.config/hypr/scripts/menu_exec.sh
             dotfiles/.config/hypr/scripts/notes.sh
+            dotfiles/.config/hypr/scripts/quickshell_wallpaper.sh
+            dotfiles/.config/hypr/scripts/role_exec.sh
             dotfiles/.config/hypr/scripts/repos_wofi.sh
             dotfiles/.config/hypr/scripts/term_exec.sh
             dotfiles/.config/hypr/scripts/toggle_floating.sh
