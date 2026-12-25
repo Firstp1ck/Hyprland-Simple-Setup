@@ -20,13 +20,20 @@ for root in "$HOME/.config/hypr/sources" "$HOME/.config/hypr/sources_example"; d
     sed -i '/change_wallpaper[.]sh/c\exec-once = $hyprscripts/change_wallpaper.sh \&' "$root/autostart.conf"
 done
 
-"$repo_root/setup.sh" --test-scenario roles >/dev/null
+SELECTED_AUR_PACKAGES=waypaper-git "$repo_root/setup.sh" --test-scenario roles >/dev/null
 HSS_RELIABILITY_ACTION=autostart-extras "$repo_root/setup.sh" --test-scenario reliability >/dev/null
 jq -e '.roles.wallpaper_picker.package == "quickshell-wallpaper"' "$roles" >/dev/null
 grep -E 'pacman -T .*python-pillow' "$STUB_LOG" >/dev/null
 if grep -E 'pacman -T .*(waypaper-git|quickshell-wallpaper)' "$STUB_LOG"; then
     exit 1
 fi
+if output=$(ROLE_WALLPAPER_PICKER=quickshell-wallpaper \
+    ROLE_WALLPAPER_PICKER_PACKAGES='quickshell-wallpaper waypaper-git' \
+    "$repo_root/setup.sh" --test-scenario roles 2>&1); then
+    printf 'not ok - setup accepted two wallpaper pickers\n' >&2
+    exit 1
+fi
+grep -Fq 'ROLE_WALLPAPER_PICKER_PACKAGES accepts at most one package' <<< "$output"
 
 for root in "$HOME/.config/hypr/sources" "$HOME/.config/hypr/sources_example"; do
     grep -Fq '%q wallpaper_picker", apps.hyprscripts .. "/role_exec.sh"' "$root/keybindings.lua"
