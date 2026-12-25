@@ -56,52 +56,10 @@ class KeybindsConfig:
         "Miscellaneous": []  # Default category for unmatched items
     }
     
-    # Keycode mappings
-    KEYCODE_MAP: Dict[int, str] = {
-        # Numbers and symbols
-        10: "1", 11: "2", 12: "3", 13: "4", 14: "5", 15: "6",
-        16: "7", 17: "8", 18: "9", 19: "0", 20: "-", 21: "=",
-        49: "§",  # Section symbol
-        
-        # Letters (top row)
-        24: "q", 25: "w", 26: "e", 27: "r", 28: "t", 29: "y",
-        30: "u", 31: "i", 32: "o", 33: "p", 34: "[", 35: "]",
-        
-        # Letters (middle row)
-        38: "a", 39: "s", 40: "d", 41: "f", 42: "g", 43: "h",
-        44: "j", 45: "k", 46: "l", 47: ";", 48: "'",
-        
-        # Letters (bottom row)
-        52: "z", 53: "x", 54: "c", 55: "v", 56: "b", 57: "n",
-        58: "m", 59: ",", 60: ".", 61: "/",
-        
-        # Special keys
-        9: "Escape", 23: "Tab", 36: "Enter", 65: "Space",
-        22: "Backspace", 104: "Enter", 107: "Insert", 118: "Delete",
-        
-        # Navigation keys
-        110: "Home", 115: "End",
-        111: "Up", 116: "Down", 113: "Left", 114: "Right",
-        
-        # Modifier keys
-        66: "Shift", 37: "Control", 64: "Alt", 133: "Super",
-        
-        # Function keys
-        67: "F1", 68: "F2", 69: "F3", 70: "F4",
-        71: "F5", 72: "F6", 73: "F7", 74: "F8",
-        75: "F9", 76: "F10", 95: "F11", 96: "F12"
-    }
-    
     # Modifier mappings
     MODIFIERS: Dict[int, str] = {
         1: "Shift", 2: "Caps", 4: "Ctrl", 8: "Alt",
         16: "Mod2", 32: "Mod3", 64: "Super", 128: "Mod5"
-    }
-    
-    # Mouse button mappings
-    MOUSE_MAP: Dict[int, str] = {
-        272: "Left Click",
-        273: "Right Click"
     }
 
 class KeybindsData:
@@ -184,10 +142,6 @@ class KeybindsData:
         except Exception as e:
             self.logger.error(f"Error parsing Lua keybinds: {str(e)}", exc_info=True)
             return []
-
-    def parse_hyprctl_binds(self) -> List[Dict[str, Union[str, int]]]:
-        """Compatibility wrapper: the viewer now reads Hyprland's Lua config."""
-        return self.parse_lua_keybinds()
 
     def _load_lua_symbols(self, keybinds_text: str) -> Dict[str, str]:
         """Load simple local symbols and app variables used by keybindings.lua."""
@@ -540,13 +494,6 @@ class KeybindsData:
                 modmask -= value
         return " + ".join(active_mods) if active_mods else ""
     
-    def get_keycode_name(self, keycode: Union[str, int]) -> str:
-        """Convert a keycode to its human-readable name."""
-        if isinstance(keycode, str) and keycode.startswith('mouse:'):
-            mouse_code = int(keycode.split(':')[1])
-            return KeybindsConfig.MOUSE_MAP.get(mouse_code, f"Mouse {mouse_code}")
-        return KeybindsConfig.KEYCODE_MAP.get(int(keycode), f"Keycode {keycode}")
-
 class KeybindsUI:
     """Handles the GUI components of the application."""
     
@@ -704,8 +651,6 @@ class KeybindsUI:
         self.search_var.trace('w', self._filter_items)
         self.toggle_var.trace('w', self._toggle_groups)
         
-        self.context_menu.bind("<Unmap>", self._on_menu_close)
-        self.context_menu.bind("<Escape>", self._on_menu_close)
     
     def _center_window(self) -> None:
         """Center the window on the screen."""
@@ -816,10 +761,6 @@ class KeybindsUI:
         # Handle regular items
         self.tree.selection_remove(self.tree.selection())
         self.tree.selection_add(item)
-    
-    def _on_menu_close(self, event: Optional[tk.Event] = None) -> None:
-        """Handle menu close events."""
-        pass
     
     def _toggle_favorite(self) -> None:
         """Toggle the favorite status of the selected keybind."""
