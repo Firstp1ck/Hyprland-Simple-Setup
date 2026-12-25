@@ -69,6 +69,7 @@ If you installed Pacsea, open it from the app launcher or terminal to search Arc
 - `Super + F`: open your selected browser.
 - `Super + C`: open your selected editor.
 - `Ctrl + Y`: open your primary terminal multiplexer.
+- `Super + Ctrl + W` opens the selected wallpaper picker. On x86-64, the default is Quickshell Wallpaper.
 - `Super + W`: switch to a random wallpaper from your wallpaper folder, or run `~/.config/hypr/scripts/change_wallpaper.sh`.
 - `Super + L`: lock the screen.
 

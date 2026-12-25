@@ -420,7 +420,13 @@ impl AppState {
                         s.aur_sel_map.insert(package.clone(), true);
                     }
                 }
-                s.role_selection = Some(RoleSelection::defaults(&registry));
+                let mut selection = RoleSelection::defaults(&registry);
+                if let Some(home) = dirs::home_dir()
+                    && let Ok(saved) = fs::read_to_string(home.join(".config/hypr/roles.json"))
+                {
+                    selection.restore_wallpaper_picker(&registry, &saved);
+                }
+                s.role_selection = Some(selection);
                 s.package_registry = Some(registry);
                 sync_role_package_selection(&mut s);
                 force_required_selected(&mut s);
@@ -1393,6 +1399,9 @@ fn application_type_description(role: &str) -> &'static str {
         }
         "launcher" => {
             "Searches for and starts apps from a keyboard menu, without opening a terminal first."
+        }
+        "wallpaper_picker" => {
+            "Browses and applies desktop wallpapers. Super+Ctrl+W opens the selected picker."
         }
         "agent" => {
             "Installs optional terminal coding agents from their official scripts. Startup troubleshooting needs Pi, OpenCode, Claude Code, Codex or Cursor as primary."
@@ -4768,7 +4777,7 @@ mod tests {
         app.ui_mode = UiMode::Preflight;
         let screen = render_app_screen(&mut app, 120, 24);
         assert_eq!(screen.matches("Applications").count(), 1);
-        assert!(screen.contains("18 groups"));
+        assert!(screen.contains("19 groups"));
         assert!(screen.contains("Start unattended install"));
         for label in [
             "Browser",

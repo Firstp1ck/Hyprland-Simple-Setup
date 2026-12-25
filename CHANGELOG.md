@@ -17,6 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - Quickshell Launcher is the default launcher, and Quickshell Calendar the default calendar. Wofi is still installed with the launcher for selection menus and opens if the launcher fails.
 - Rerunning setup without a launcher or calendar selection switches to the new defaults. To keep the earlier ones, set `ROLE_LAUNCHER=wofi` and `ROLE_CALENDAR=merkuro`.
+- Quickshell Wallpaper is the default picker on `Super+Ctrl+W`. Waypaper remains selectable, and setup reuses saved picker choices.
 
 ---
 

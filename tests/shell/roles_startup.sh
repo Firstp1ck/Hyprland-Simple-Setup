@@ -9,12 +9,12 @@ set_role_defaults
 bin="$fixture/bin"
 mkdir -p "$bin"
 
-for script in app_log.sh nwg_panel.sh menu_exec.sh startup_state.sh; do
+for script in app_log.sh nwg_panel.sh menu_exec.sh startup_state.sh quickshell_wallpaper.sh; do
     rm -- "$HOME/dotfiles/.config/hypr/scripts/$script"
 done
 rm -- "$HOME/dotfiles/.local/scripts/troubleshoot_with_agent.py" "$HOME/dotfiles/.local/scripts/troubleshoot_with_agent.sh"
 HSS_RELIABILITY_ACTION=sync-managed "$repo_root/setup.sh" --test-scenario reliability > "$fixture/sync.log"
-for script in app_log.sh nwg_panel.sh menu_exec.sh startup_state.sh; do
+for script in app_log.sh nwg_panel.sh menu_exec.sh startup_state.sh quickshell_wallpaper.sh; do
     cmp "$repo_root/dotfiles/.config/hypr/scripts/$script" "$HOME/.config/hypr/scripts/$script"
 done
 for script in troubleshoot_with_agent.py troubleshoot_with_agent.sh; do

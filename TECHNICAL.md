@@ -144,6 +144,7 @@ Setup also applies your choice to SDDM through the system X11 keyboard setting w
 - **Wallpaper directory:** Setup copies the chosen wallpaper folder into `~/Pictures/Wallpapers` (or `~/Bilder/Wallpapers` if `~/Bilder` exists and `~/Pictures` does not).
 - **Wallpaper config:** `~/.config/hypr/sources_specific/change_wallpaper.lua` returns `wallpaper_dir` and `monitors`. An empty `monitors = {}` list applies wallpapers to hyprpaper's fallback target and all active outputs.
 - **Changing wallpapers:** Press `Super + W` or run `~/.config/hypr/scripts/change_wallpaper.sh`. The script picks a random `.jpg`, `.jpeg`, `.png`, or `.webp` file, starts `hyprpaper` if needed, applies the wallpaper, and updates `~/.cache/wlogout/current-wallpaper`.
+- **Wallpaper picker** opens with `Super + Ctrl + W`. On login, setup's startup command applies the initial wallpaper through hyprpaper IPC, then starts Quickshell Wallpaper in the background if selected. The picker opens in the setup wallpaper folder until you save a folder of your own. Picker changes apply for the current session.
 - **Lock screen:** `~/.config/hypr/hyprlock.conf` sets `path = screenshot` with blur, so it locks over the current screen without needing a static wallpaper path.
 
 ### Customizing Hyprland modules and SDDM
@@ -161,12 +162,13 @@ For the login screen, setup installs the `eucalyptus-drop` theme into `/usr/shar
 
 When Waybar is selected, setup updates owned Waybar role actions while preserving JSONC comments and unrelated settings.
 
-On `x86_64`, setup checks the latest GitHub releases of the Quickshell apps below, verifies each download against GitHub's SHA-256 digest, and installs it under `~/.local/share/hyprland-simple-setup/appimages/`. Waybar brings Keybindings, Music and Calendar. The launcher and calendar roles install their app with any bar:
+On `x86_64`, setup checks the latest GitHub releases of the Quickshell apps below, verifies each download against GitHub's SHA-256 digest, and installs it under `~/.local/share/hyprland-simple-setup/appimages/`. Waybar brings Keybindings, Music and Calendar. The launcher, calendar and wallpaper picker roles install their apps with any bar:
 
 - **Keybindings** ([hyprland-keybindings](https://github.com/Firstp1ck/hyprland-keybindings/releases/latest)): right-click **Menu** on Waybar and choose **View Keybinds**. On first launch in a Lua Hyprland session, the app asks before attaching the editor and reloading Hyprland. Non-Lua sessions or missing AppImages fall back to `~/.config/waybar/scripts/keybinds.py`.
 - **Music** ([quickshell-music](https://github.com/Firstp1ck/quickshell-music/releases/latest)): click the center music module to choose a music library and configure or connect to MPD. Middle-click toggles playback and scrolling adjusts volume.
 - **Calendar** ([quickshell-calendar](https://github.com/Firstp1ck/quickshell-calendar/releases/latest)): click the clock to add accounts, or choose **Install** inside the app to enable background sync and reminders. Hover for upcoming events, or right-click to open the calendar role selected during setup, which is this app by default.
 - **App Launcher** ([quickshell-launcher](https://github.com/Firstp1ck/quickshell-launcher/releases/latest)): press `Super + Space`. Setup also runs the AppImage with `--install`, which unpacks it to `~/.local/share/quickshell-launcher/` and creates `~/.local/bin/quickshell-launcher`. It starts at login and stays in the background. If it is missing or does not open, Wofi opens instead.
+- **Wallpaper Picker** uses host Quickshell, hyprpaper with IPC enabled, and Python with Pillow. Its startup errors go to `${XDG_STATE_HOME:-$HOME/.local/state}/hyprland-simple-setup/apps/wallpaper-picker.log`. [Quickshell Wallpaper releases](https://github.com/Firstp1ck/quickshell-wallpaper/releases/latest)
 
 Rerun setup to check for AppImage updates or retry a failed download.
 

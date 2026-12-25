@@ -7,7 +7,7 @@ hl.on("hyprland.start", function()
 
     -- Start hyprpaper through Hyprland, then apply the wallpaper after its IPC initializes.
     hl.exec_cmd("hyprpaper")
-    hl.exec_cmd("sleep 1; " .. apps.hyprscripts .. "/change_wallpaper.sh")
+    hl.exec_cmd("sleep 1; " .. string.format("%q --startup", apps.hyprscripts .. "/change_wallpaper.sh"))
 
     hl.exec_cmd("wl-clip-persist --clipboard regular")
     hl.exec_cmd("wl-clipboard-history -t")

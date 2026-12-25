@@ -17,6 +17,7 @@
       "hyprland-qt-support",
       "hyprwayland-scanner",
       "python",
+      "python-pillow",
       "python-requests",
       "python-pyquery",
       "tk",
@@ -271,6 +272,7 @@
     "hyprland-qt-support": "Qt support for Hyprland",
     "hyprwayland-scanner": "Wayland protocol generator",
     "python": "Python interpreter",
+    "python-pillow": "Image decoding and thumbnail generation for Quickshell Wallpaper",
     "python-requests": "Python HTTP library",
     "python-pyquery": "jQuery-like HTML parser",
     "tk": "Tk GUI toolkit used by the keybind viewer",
@@ -430,7 +432,8 @@
     "cursor-bin": "VS Code-derived editor with integrated AI assistance; some features need an account or subscription.",
     "github-desktop-bin": "GitHub Desktop",
     "wlogout": "Wayland logout menu",
-    "waypaper-git": "Wallpaper manager",
+    "waypaper-git": "Graphical wallpaper picker with support for hyprpaper and other backends.",
+    "quickshell-wallpaper": "Keyboard-first wallpaper picker with thumbnails, per-monitor selection, and undo.",
     "rose-pine-hyprcursor": "Rose Pine cursor theme",
     "xwaylandvideobridge": "XWayland capture bridge",
     "wl-clipboard-history-git": "Clipboard history manager",
@@ -1498,6 +1501,33 @@
         }
       ]
     },
+    "wallpaper_picker": {
+      "label": "Wallpaper Picker",
+      "selection": "single",
+      "required": true,
+      "default": "quickshell-wallpaper",
+      "options": [
+        {
+          "package": "quickshell-wallpaper",
+          "source": "appimage",
+          "executable": "{HOME}/.config/hypr/scripts/quickshell_wallpaper.sh",
+          "args": [],
+          "extra_packages": [
+            "quickshell",
+            "python-pillow",
+            "curl",
+            "fuse2",
+            "ca-certificates"
+          ]
+        },
+        {
+          "package": "waypaper-git",
+          "source": "aur",
+          "executable": "waypaper",
+          "args": []
+        }
+      ]
+    },
     "ade": {
       "label": "ADE desktop apps",
       "selection": "multiple",
@@ -1528,7 +1558,8 @@
   "appimage_packages": {
     "quickshell_apps": [
       "quickshell-launcher",
-      "quickshell-calendar"
+      "quickshell-calendar",
+      "quickshell-wallpaper"
     ]
   },
   "official_packages": {

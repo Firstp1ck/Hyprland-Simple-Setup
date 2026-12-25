@@ -49,7 +49,7 @@ printf 'ok - SDDM is enabled before its theme is configured\n'
 for root in sources sources_example; do
   autostart="$HOME/dotfiles/.config/hypr/$root/autostart.lua"
   sed -i 's|^    -- hl.exec_cmd("kitty -e zellij|    hl.exec_cmd("kitty -e zellij|' "$autostart"
-  sed -i '/hl.exec_cmd("sleep 1; " .. apps.hyprscripts .. "\/change_wallpaper.sh")/d' "$autostart"
+  sed -i '/change_wallpaper[.]sh/d' "$autostart"
   sed -i 's|^    hl.exec_cmd("hyprpaper")$|    hl.exec_cmd(apps.hyprscripts .. "/change_wallpaper.sh")|' "$autostart"
   sed -i 's|^    hl.exec_cmd("hyprctl keyword input:kb_numlock true.*$|    hl.exec_cmd([[hyprctl keyword input:kb_numlock true \&\& date "+%Y-%m-%d %H:%M:%S" > /tmp/numlock-set]])|' "$autostart"
 done
@@ -58,7 +58,7 @@ HSS_RELIABILITY_ACTION=autostart-extras \
 for root in sources sources_example; do
   autostart="$HOME/dotfiles/.config/hypr/$root/autostart.lua"
   [[ $(grep -Fxc '    hl.exec_cmd("hyprpaper")' "$autostart") -eq 1 ]]
-  [[ $(grep -Fxc '    hl.exec_cmd("sleep 1; " .. apps.hyprscripts .. "/change_wallpaper.sh")' "$autostart") -eq 1 ]]
+  [[ $(grep -Fxc '    hl.exec_cmd("sleep 1; " .. string.format("%q --startup", apps.hyprscripts .. "/change_wallpaper.sh"))' "$autostart") -eq 1 ]]
   [[ $(grep -Fxc '    hl.exec_cmd(apps.hyprscripts .. "/change_wallpaper.sh")' "$autostart") -eq 0 ]]
   [[ $(grep -Fxc '    hl.exec_cmd("hyprctl keyword input:kb_numlock true && " .. apps.hyprscripts .. "/startup_state.sh mark numlock")' "$autostart") -eq 1 ]]
   [[ $(grep -Fxc '    hl.exec_cmd(apps.hyprscripts .. "/run_once.sh kitty-layout kitty --session ~/.config/kitty/my_layout.conf", { workspace = "3 silent" })' "$autostart") -eq 1 ]]
@@ -118,7 +118,7 @@ for root in sources sources_example; do
   assert_count 1 '^hl\.layer_rule\(\{ match = \{ namespace = "rofi" \}, dim_around = true \}\) -- hss-role:launcher-layer$' "$windows" "$root selected launcher layer rule"
   assert_count 1 'hss-role:launcher-layer$' "$windows" "$root launcher layer rule total"
   assert_count 1 '^[[:space:]]*hl\.exec_cmd\("hyprpaper"\)$' "$autostart" "$root hyprpaper startup declaration"
-  assert_count 1 '^[[:space:]]*hl\.exec_cmd\("sleep 1; " \.\. apps\.hyprscripts \.\. "/change_wallpaper\.sh"\)$' "$autostart" "$root delayed wallpaper application"
+  assert_count 1 '^[[:space:]]*hl\.exec_cmd\("sleep 1; " .*%q --startup.*"/change_wallpaper\.sh"\)\)$' "$autostart" "$root delayed wallpaper application"
   assert_count 1 'run_once\.sh kitty-layout kitty --session ~/.config/kitty/my_layout\.conf' "$autostart" "$root single-instance Kitty session declaration"
   assert_count 0 '^[[:space:]]*hl\.exec_cmd\("kitty -e zellij ' "$autostart" "$root conflicting Kitty/Zellij autostart"
   assert_count 1 '^window_rule\("xwaylandvideobridge", {' "$windows" "$root XWayland video bridge rule"

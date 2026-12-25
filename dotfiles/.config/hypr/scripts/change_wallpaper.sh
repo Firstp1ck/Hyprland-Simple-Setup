@@ -208,3 +208,7 @@ fi
 
 echo "Current wallpaper: $CURRENT_WALL"
 echo "New wallpaper: $WALLPAPER"
+
+if [ "${1:-}" = --startup ]; then
+  exec "$HOME/.config/hypr/scripts/role_exec.sh" wallpaper_picker start
+fi
