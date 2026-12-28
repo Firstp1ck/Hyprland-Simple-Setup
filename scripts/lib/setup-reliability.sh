@@ -208,6 +208,7 @@ hss_path_is_approved() {
         "$home_config"/*|"$home_dotfiles"/*|"$notification_runtime"|"$notification_source"|"$triage_python_source"|"$triage_shell_source") return 0 ;;
         "$home_root/.bashrc"|"$home_root/.zshrc"|"$home_root/dotfiles/.bashrc"|"$home_root/dotfiles/.zshrc") return 0 ;;
         "$appimages"/keybindings.AppImage|"$appimages"/music.AppImage|"$appimages"/calendar.AppImage|"$appimages"/launcher.AppImage) return 0 ;;
+        "$appimages"/wallpaper.AppImage) return 0 ;;
     esac
     case "$path" in
         /etc/pam.d/login|/etc/pam.d/system-local-login|/etc/pacman.conf|/etc/systemd/system/grub-btrfsd.service.d/override.conf|/etc/sddm.conf.d/sddm.conf) return 0 ;;

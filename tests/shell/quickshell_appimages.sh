@@ -216,6 +216,19 @@ LAUNCHER
     rm -- "$fixture/fail-install"
     install_quickshell_appimages
     [[ $("$HOME/.local/bin/quickshell-launcher") == 2 ]]
+
+    ! grep -q 'quickshell-wallpaper' "$fixture/requests" || exit 1
+    ROLE_BAR=ironbar ROLE_CALENDAR=merkuro ROLE_LAUNCHER=wofi
+    ROLE_WALLPAPER_PICKER=quickshell-wallpaper
+    release_fixture quickshell-wallpaper v0.1.0 "sha256:$(hss_sha256 "$fixture/asset")"
+    uname() { printf '%s\n' aarch64; }
+    install_quickshell_appimages
+    [[ ! -e $app_dir/wallpaper.AppImage ]]
+    ! grep -q 'quickshell-wallpaper' "$fixture/requests" || exit 1
+    uname() { printf '%s\n' x86_64; }
+    install_quickshell_appimages
+    [[ -x $app_dir/wallpaper.AppImage ]]
+    cmp "$fixture/asset" "$app_dir/wallpaper.AppImage"
     hss_on_exit 0 || exit 1
 )
 

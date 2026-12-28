@@ -50,10 +50,11 @@ set_role_defaults() {
   export ROLE_NETWORK=plasma-nm
   export ROLE_AUDIO=pavucontrol-qt
   export ROLE_LAUNCHER=wofi
+  export ROLE_WALLPAPER_PICKER=waypaper-git
   export ROLE_AGENT=
   export ROLE_ADE=
   local role list_env
-  for role in browser shell terminal multiplexer file_manager tui_file_manager notifications tui_editor gui_editor bar dock calendar bluetooth network audio launcher agent ade; do
+  for role in browser shell terminal multiplexer file_manager tui_file_manager notifications tui_editor gui_editor bar dock calendar bluetooth network audio launcher wallpaper_picker agent ade; do
     list_env="ROLE_${role^^}_PACKAGES"
     unset "$list_env"
   done
@@ -78,6 +79,7 @@ set_role_value() {
     network) export ROLE_NETWORK=$package ;;
     audio) export ROLE_AUDIO=$package ;;
     launcher) export ROLE_LAUNCHER=$package ;;
+    wallpaper_picker) export ROLE_WALLPAPER_PICKER=$package ;;
     agent) export ROLE_AGENT=$package ;;
     ade) export ROLE_ADE=$package ;;
     *) return 1 ;;

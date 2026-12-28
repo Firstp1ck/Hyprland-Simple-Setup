@@ -1,10 +1,10 @@
 # Application selections
 
-The setup UI manages 18 independent application roles. Browser, shell, terminal, multiplexer, TUI file manager, TUI editor, GUI editor, coding agents, and ADE desktop apps may contain multiple installed choices; each nonempty role has one primary choice used by shortcuts and integrations. The required multiplexer role defaults to Herdr and also offers tmux and Zellij. File manager, notifications, bar, calendar, Bluetooth, network, audio, launcher, and dock are single-choice roles. TUI file manager, GUI editor, dock, coding agents, and ADE desktop apps may be set to **None**.
+The setup UI manages 19 independent application roles. Browser, shell, terminal, multiplexer, TUI file manager, TUI editor, GUI editor, coding agents, and ADE desktop apps may contain multiple installed choices; each nonempty role has one primary choice used by shortcuts and integrations. The required multiplexer role defaults to Herdr and also offers tmux and Zellij. File manager, notifications, bar, calendar, Bluetooth, network, audio, launcher, wallpaper picker, and dock are single-choice roles. TUI file manager, GUI editor, dock, coding agents, and ADE desktop apps may be set to **None**.
 
 ## TUI controls
 
-Open **Applications** with Enter from the main preflight window. The submenu lists all 18 groups and their current selections, with a short explanation of the highlighted app type below the list. Use Up/Down to choose a group, then Enter to open its package chooser.
+Open **Applications** with Enter from the main preflight window. The submenu lists the groups and their current selections, with a short explanation of the highlighted app type below the list. Use Up/Down to choose a group, then Enter to open its package chooser.
 
 The package chooser has two columns: app names on the left and wrapped descriptions on the right. The app-type explanation is in its own titled frame above the choices, separated by a blank row. Names retain selection markers, package sources and TUI labels. Row heights accommodate wrapping in either column, including optional None. The chooser grows to fit all entries when space permits; very short windows prioritize the focused row over the description panel. On smaller terminals, Up/Down scrolls the choices; Home/End jumps to the first/last choice and Page Up/Down moves five choices. The position indicator shows where you are in the list.
 
@@ -38,7 +38,7 @@ ROLE_ADE_PACKAGES='t3code-bin paseo-bin' \
 ./setup.sh
 ```
 
-Unset variables use the catalog default. When `setup.sh` is run interactively without role variables, it prompts for numbered choices; multiple roles accept several numbers and then a primary choice, while optional roles expose `0) None`. A scalar without a list remains compatible with older callers and selects that one package. Empty values disable only optional roles. Package names are validated literally; shell expressions are never evaluated.
+Unset variables use the catalog default. If `roles.json` has a wallpaper picker choice, setup uses that choice as the picker default on reruns. When `setup.sh` is run interactively without role variables, it prompts for numbered choices; multiple roles accept several numbers and then a primary choice, while optional roles expose `0) None`. A scalar without a list remains compatible with older callers and selects that one package. Empty values disable only optional roles. Package names are validated literally; shell expressions are never evaluated.
 
 ## Runtime schema
 
@@ -62,6 +62,8 @@ The optional TUI file manager role offers Yazi, Ranger, lf, nnn, Midnight Comman
 Run `yazi`, `ranger`, `lf`, `nnn`, `mc`, or `vifm` in a terminal, or use `~/.config/hypr/scripts/role_exec.sh tui_file_manager` to open the primary in the selected terminal. Super+E remains assigned to the graphical file manager. Selecting None clears the TUI install selection without uninstalling existing copies.
 
 Hyprland and Waybar actions use the selected calendar, audio, Bluetooth, network, launcher, notification provider, bar, and optional dock. Quickshell Calendar is the default calendar and Quickshell Launcher the default launcher. Both come from their GitHub releases as AppImages for `x86_64`; the package source shown in the chooser is `appimage`.
+
+**Wallpaper Picker** controls `Super+Ctrl+W`. Setup installs Quickshell Wallpaper from its x86-64 AppImage by default. Choose Waypaper in **Applications** or set `ROLE_WALLPAPER_PICKER=waypaper-git` when running `setup.sh` to install the AUR picker. Choose Waypaper on architectures without the AppImage.
 
 Selecting `nwg-panel` for both bar and dock combines the `bar` and `dock` profiles into one generated `hss-panels` configuration and one process; nwg-panel replaces other running instances. The notification selection also writes a user D-Bus service override for `org.freedesktop.Notifications`.
 

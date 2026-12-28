@@ -8,7 +8,7 @@ fixture=$(mktemp -d)
 trap 'rm -rf -- "$fixture"' EXIT
 setup_role_fixture "$fixture"
 
-input=$'1 2\n2\n\n4 5\n1\n\n2\n1 2 5\n3\n2\n\n0\n3\n2\n5\n3\n\n5\n4\n0\n1 3\n2\n3\n'
+input=$'1 2\n2\n\n4 5\n1\n\n2\n1 2 5\n3\n2\n\n0\n3\n2\n5\n3\n\n5\n4\n2\n0\n1 3\n2\n3\n'
 output=$(printf '%s' "$input" | NON_INTERACTIVE=false "$repo_root/setup.sh" --test-scenario roles)
 grep -Fq 'Select Browser:' <<<"$output"
 grep -Fq 'Choose the primary Browser:' <<<"$output"
@@ -38,6 +38,7 @@ jq -e '
   and .roles.network.package == "plasma-nm"
   and .roles.audio.package == "ncpamixer"
   and .roles.launcher.package == "fuzzel"
+  and .roles.wallpaper_picker.package == "waypaper-git"
   and .roles.agent == null and .selected.agent == []
   and .agent_executables == {}
   and .roles.ade.package == "paseo-bin"

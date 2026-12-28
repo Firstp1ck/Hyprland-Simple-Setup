@@ -64,7 +64,7 @@ ROLE_DATA_FILE=""
 ROLE_SELECTIONS_LOADED=false
 PACKAGE_SELECTIONS_PREPARED=false
 SELECTED_PACKAGES_VERIFIED=false
-ROLE_NAMES=(browser shell terminal multiplexer file_manager tui_file_manager notifications tui_editor gui_editor bar dock calendar bluetooth network audio launcher agent ade)
+ROLE_NAMES=(browser shell terminal multiplexer file_manager tui_file_manager notifications tui_editor gui_editor bar dock calendar bluetooth network audio launcher wallpaper_picker agent ade)
 declare -a SELECTED_PACMAN_LIST=()
 declare -a SELECTED_AUR_LIST=()
 declare -a SELECTED_ALL_PACKAGES=()
@@ -194,7 +194,7 @@ load_role_selections() {
     [ -n "$PACKAGE_REGISTRY" ] || resolve_package_registry || return 1
 
     local role env_name list_env value packages default label selection role_required package
-    local scalar_set list_set
+    local scalar_set list_set saved_picker default_source
     local -a members=()
     local -A seen=()
     for role in "${ROLE_NAMES[@]}"; do
@@ -212,10 +212,20 @@ load_role_selections() {
         role_required=$(jq -r --arg role "$role" '.roles[$role].required' "$PACKAGE_REGISTRY") || return 1
 
         if [ "$scalar_set" = false ] && [ "$list_set" = false ]; then
+            default_source="registry default"
+            if [ "$role" = wallpaper_picker ] && [ -r "$HOME/.config/hypr/roles.json" ]; then
+                saved_picker=$(jq -r '.roles.wallpaper_picker.package // empty' "$HOME/.config/hypr/roles.json" 2>/dev/null) || saved_picker=
+                case "$saved_picker" in
+                    quickshell-wallpaper|waypaper-git)
+                        default=$saved_picker
+                        default_source="saved selection"
+                        ;;
+                esac
+            fi
             if [ "${NON_INTERACTIVE:-false}" = true ]; then
                 value=$default
                 packages=$default
-                print_message "$env_name was not set; using registry default '${default:-None}'"
+                print_message "$env_name was not set; using $default_source '${default:-None}'"
             else
                 prompt_role_selection "$role" "$label" "$selection" "$role_required" "$default" || return 1
                 value=$PROMPT_ROLE_PRIMARY
@@ -1651,6 +1661,7 @@ sync_installer_managed_runtime_files() {
     local relative source destination
     local managed_files=(
         ".config/hypr/scripts/change_wallpaper.sh"
+        ".config/hypr/scripts/quickshell_wallpaper.sh"
         ".config/hypr/scripts/fix-dolphin.sh"
         ".config/hypr/scripts/Startup_check.sh"
         ".config/hypr/scripts/startup_state.sh"
@@ -2218,9 +2229,11 @@ configure_roles() {
 
         file="$root/keybindings.conf"
         replace_exact_trimmed_line "$file" 'bindd = $mainMod1, Y, Open Preferred Terminal, exec, $hyprscripts/term_exec.sh -- $multiplex' 'bindd = $mainMod1, Y, Open Preferred Multiplexer, exec, $multiplex' "migrate stock multiplexer shortcut" || return 1
+        replace_exact_trimmed_line "$file" 'bindd = $mainMod $mainMod1, W, Open Waypaper - Wallpaper Manager, exec, waypaper' 'bindd = $mainMod $mainMod1, W, Open Wallpaper Picker, exec, "$hyprscripts/role_exec.sh" wallpaper_picker' "migrate stock wallpaper picker shortcut" || return 1
 
         file="$root/keybindings.lua"
         replace_exact_trimmed_line "$file" 'bind(control .. " + Y", "Open Preferred Terminal", hl.dsp.exec_cmd(apps.hyprscripts .. "/term_exec.sh -- " .. apps.multiplex))' 'bind(control .. " + Y", "Open Preferred Multiplexer", hl.dsp.exec_cmd(apps.multiplex))' "migrate stock multiplexer shortcut" || return 1
+        replace_exact_trimmed_line "$file" 'bind(main_mod .. " + CTRL + W", "Open Waypaper", hl.dsp.exec_cmd("waypaper"))' 'bind(main_mod .. " + CTRL + W", "Open Wallpaper Picker", hl.dsp.exec_cmd(string.format("%q wallpaper_picker", apps.hyprscripts .. "/role_exec.sh")))' "migrate stock wallpaper picker shortcut" || return 1
         replace_literal_prefix "$file" 'bind(main_mod .. " + SPACE",' "bind(main_mod .. \" + SPACE\", \"Open Menu\", hl.dsp.exec_cmd($menu_toggle_command))" "selected launcher toggle wrapper" || return 1
         replace_literal_prefix "$file" 'bind(main_mod .. " + " .. less,' 'bind(main_mod .. " + " .. less, "Notification action", hl.dsp.exec_cmd(apps.hyprscripts .. "/notification_control.sh toggle"))' "selected notification control" || return 1
         replace_literal_prefix "$file" 'bind(main_mod .. " + H",' 'bind(main_mod .. " + H", "Toggle Selected Bar", hl.dsp.exec_cmd(apps.hyprscripts .. "/toggle_waybar.sh"))' "selected bar toggle" || return 1
@@ -2335,6 +2348,7 @@ configure_hypr_autostart_optional_extras() {
     reconcile_wallpaper_autostart() {
         local lua_file="$1"
         local replacement
+        replace_exact_trimmed_line "$lua_file" "$old_delayed_wallpaper_line" "    $delayed_wallpaper_line" "Start the selected wallpaper picker after applying the startup wallpaper" || return 1
         printf -v replacement '    %s\n    %s' "$hyprpaper_line" "$delayed_wallpaper_line"
 
         if grep -Fqx "    $hyprpaper_line" "$lua_file"; then
@@ -2352,7 +2366,8 @@ configure_hypr_autostart_optional_extras() {
     local session_numlock_line='hl.exec_cmd("hyprctl keyword input:kb_numlock true && " .. apps.hyprscripts .. "/startup_state.sh mark numlock")'
     local legacy_wallpaper_line='hl.exec_cmd(apps.hyprscripts .. "/change_wallpaper.sh")'
     local hyprpaper_line='hl.exec_cmd("hyprpaper")'
-    local delayed_wallpaper_line='hl.exec_cmd("sleep 1; " .. apps.hyprscripts .. "/change_wallpaper.sh")'
+    local old_delayed_wallpaper_line='hl.exec_cmd("sleep 1; " .. apps.hyprscripts .. "/change_wallpaper.sh")'
+    local delayed_wallpaper_line='hl.exec_cmd("sleep 1; " .. string.format("%q --startup", apps.hyprscripts .. "/change_wallpaper.sh"))'
     local kitty_session_line='hl.exec_cmd(apps.hyprscripts .. "/run_once.sh kitty-layout kitty --session ~/.config/kitty/my_layout.conf", { workspace = "3 silent" })'
     local kitty_zellij_line='hl.exec_cmd("kitty -e zellij -l ~/.config/zellij/layouts/sysmon.kdl", { workspace = "3 silent" })'
     local alacritty_zellij_line='hl.exec_cmd("alacritty -e zellij -l ~/.config/zellij/layouts/sysmon.kdl", { workspace = "3 silent" })'
@@ -2368,7 +2383,7 @@ configure_hypr_autostart_optional_extras() {
     for lua_file in "${lua_files[@]}"; do
         [ -f "$lua_file" ] || continue
 
-        reconcile_wallpaper_autostart "$lua_file"
+        reconcile_wallpaper_autostart "$lua_file" || return 1
         replace_exact_trimmed_line "$lua_file" "$legacy_numlock_line" "    $session_numlock_line" "Use current-session numlock readiness state" || return 1
         comment_lua_line_if_active "$lua_file" 'hl.exec_cmd("swaync")'
         comment_lua_line_if_active "$lua_file" 'hl.exec_cmd("nm-applet --indicator")'
@@ -2396,6 +2411,7 @@ configure_hypr_autostart_optional_extras() {
     local legacy_numlock_conf='exec-once = hyprctl keyword input:kb_numlock true && date "+%Y-%m-%d %H:%M:%S" > /tmp/numlock-set'
     for conf_file in "$HOME/dotfiles/.config/hypr/sources/autostart.conf" "$HOME/dotfiles/.config/hypr/sources_example/autostart.conf"; do
         replace_exact_trimmed_line "$conf_file" "$legacy_numlock_conf" 'exec-once = hyprctl keyword input:kb_numlock true && $hyprscripts/startup_state.sh mark numlock' "Use current-session numlock readiness in Hyprlang" || return 1
+        replace_exact_trimmed_line "$conf_file" 'exec-once = $hyprscripts/change_wallpaper.sh &' 'exec-once = sleep 1; "$hyprscripts/change_wallpaper.sh" --startup' "Start the selected wallpaper picker after applying the startup wallpaper in Hyprlang" || return 1
     done
 }
 

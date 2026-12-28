@@ -304,7 +304,7 @@ assert_common_consumers() {
   assert_contains 'roles.json' "$HOME/dotfiles/.config/waybar/scripts/weather.sh" 'weather uses role metadata'
   assert_contains '.roles.browser.executable' "$HOME/dotfiles/.config/waybar/scripts/weather.sh" 'weather resolves selected browser'
 
-  jq -e '.schema_version == 2 and (.roles | length == 18) and (.selected | length == 18)
+  jq -e '.schema_version == 2 and (.roles | length == 19) and (.selected | length == 19)
     and (.agent_executables | type == "object")' "$roles_file" >/dev/null
 }
 
@@ -379,6 +379,10 @@ assert_role_consumers() {
       command_json=$(jq -nr --arg helper "$HOME/.config/hypr/scripts/term_exec.sh" --arg executable "$executable" '[$helper, "--", $executable] | @sh | @json')
       assert_line "    multiplex = $command_json," "$app_variables" 'Lua multiplexer shortcut command'
       ;;
+    wallpaper_picker)
+      assert_contains '%q wallpaper_picker", apps.hyprscripts .. "/role_exec.sh"' "$hypr_root/keybindings.lua" 'Lua wallpaper picker role'
+      assert_contains 'role_exec.sh" wallpaper_picker' "$hypr_root/keybindings.conf" 'Hyprlang wallpaper picker role'
+      ;;
     tui_file_manager|notifications|bar|dock|calendar|bluetooth|network|audio|ade)
       :
       ;;
@@ -421,5 +425,5 @@ while IFS=$'\t' read -r role package; do
   fixture=""
 done < <(jq -r '.roles | to_entries[] | .key as $role | .value.options[] | [$role, .package] | @tsv' "$repo_root/packages.json")
 
-[[ $count -eq 87 ]] || fail "expected 87 role cases, got $count"
-printf 'ok - 87 role options passed metadata and behavioral assertions\n'
+[[ $count -eq 89 ]] || fail "expected 89 role cases, got $count"
+printf 'ok - 89 role options passed metadata and behavioral assertions\n'

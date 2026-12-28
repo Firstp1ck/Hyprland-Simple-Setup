@@ -420,7 +420,13 @@ impl AppState {
                         s.aur_sel_map.insert(package.clone(), true);
                     }
                 }
-                s.role_selection = Some(RoleSelection::defaults(&registry));
+                let mut selection = RoleSelection::defaults(&registry);
+                if let Some(home) = dirs::home_dir()
+                    && let Ok(saved) = fs::read_to_string(home.join(".config/hypr/roles.json"))
+                {
+                    selection.restore_wallpaper_picker(&registry, &saved);
+                }
+                s.role_selection = Some(selection);
                 s.package_registry = Some(registry);
                 sync_role_package_selection(&mut s);
                 force_required_selected(&mut s);
@@ -1394,6 +1400,7 @@ fn application_type_description(role: &str) -> &'static str {
         "launcher" => {
             "Searches for and starts apps from a keyboard menu, without opening a terminal first."
         }
+        "wallpaper_picker" => "Choose one wallpaper picker. Super+Ctrl+W opens your selection.",
         "agent" => {
             "Installs optional terminal coding agents from their official scripts. Startup troubleshooting needs Pi, OpenCode, Claude Code, Codex or Cursor as primary."
         }
@@ -4768,7 +4775,7 @@ mod tests {
         app.ui_mode = UiMode::Preflight;
         let screen = render_app_screen(&mut app, 120, 24);
         assert_eq!(screen.matches("Applications").count(), 1);
-        assert!(screen.contains("18 groups"));
+        assert!(screen.contains("19 groups"));
         assert!(screen.contains("Start unattended install"));
         for label in [
             "Browser",
@@ -5246,6 +5253,31 @@ esac
             package_start_blocker(&app).as_deref(),
             Some("Select exactly one File manager")
         );
+    }
+
+    #[test]
+    fn wallpaper_picker_replaces_the_previous_choice() {
+        let (tx, rx) = mpsc::channel();
+        let script = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("setup.sh");
+        let mut app = AppState::new(rx, tx, Some(script));
+        let registry = app.package_registry.as_ref().unwrap();
+        app.role_selection = Some(RoleSelection::defaults(registry));
+        let key = |code| KeyEvent::new(code, event::KeyModifiers::NONE);
+        open_application_role(&mut app, "wallpaper_picker");
+
+        for (position, package) in [
+            (KeyCode::End, "waypaper-git"),
+            (KeyCode::Home, "quickshell-wallpaper"),
+        ] {
+            handle_preflight_keys(&mut app, key(position)).unwrap();
+            handle_preflight_keys(&mut app, key(KeyCode::Char(' '))).unwrap();
+            let selection = app.role_selection.as_ref().unwrap();
+            let env = selection
+                .export_env(app.package_registry.as_ref().unwrap())
+                .unwrap();
+            assert_eq!(env["ROLE_WALLPAPER_PICKER"], package);
+            assert_eq!(env["ROLE_WALLPAPER_PICKER_PACKAGES"], package);
+        }
     }
 
     #[test]

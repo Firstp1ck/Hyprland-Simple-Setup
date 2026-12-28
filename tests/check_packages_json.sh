@@ -87,6 +87,7 @@ if ! jq -e '
       network: ["single", true, "plasma-nm"],
       audio: ["single", true, "pavucontrol-qt"],
       launcher: ["single", true, "quickshell-launcher"],
+      wallpaper_picker: ["single", true, "quickshell-wallpaper"],
       agent: ["multiple", false, "pi"],
       ade: ["multiple", false, null]
     };
@@ -108,6 +109,7 @@ if ! jq -e '
       network: ["network-manager-applet", "networkmanager", "nm-connection-editor", "plasma-nm"],
       audio: ["alsa-utils", "ncpamixer", "pavucontrol", "pavucontrol-qt", "qastools"],
       launcher: ["bemenu", "fuzzel", "quickshell-launcher", "rofi", "tofi", "wofi"],
+      wallpaper_picker: ["quickshell-wallpaper", "waypaper-git"],
       agent: ["amp", "antigravity-cli", "claude-code", "codex-cli", "copilot-cli", "cursor-cli", "droid", "goose", "kilo", "kimi-code", "kiro-cli", "omp", "opencode", "pi"],
       ade: ["paseo-bin", "stably-orca-bin", "t3code-bin"]
     };
@@ -123,7 +125,7 @@ if ! jq -e '
   and (.official_packages | type == "object" and length > 0
        and ([to_entries[].value[]] | sort == expected_options.agent)
        and all(to_entries[]; (.key | length > 0) and (.value | type == "array" and all(.[]; package_name))))
-  and (.appimage_packages == {quickshell_apps: ["quickshell-launcher", "quickshell-calendar"]})
+  and (.appimage_packages == {quickshell_apps: ["quickshell-launcher", "quickshell-calendar", "quickshell-wallpaper"]})
   and (.package_descriptions | type == "object" and all(to_entries[]; (.key | package_name) and (.value | type == "string" and length > 0)))
   and (.required | type == "object" and keys_exact(["aur", "pacman"])
        and (.pacman | type == "array" and all(.[]; package_name) and (length == (unique | length)))
